@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for MedLedger v2 real-use (clinic-pharmacy-finance). Run: python3 tests/run_tests.py"""
+"""Tests for MedLedger v3 FEFO rejection owner (clinic-pharmacy-finance). Run: python3 tests/run_tests.py"""
 import json, re, shutil, subprocess, sys, tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -36,7 +36,7 @@ for name, needle in [
     ("SAMPLE opt-in", "تحميل بيانات SAMPLE التجريبية"), ("CSV export", "تصدير CSV"),
     ("Excel/CSV import", "استيراد Excel / CSV"), ("SAMPLE labelled", "بيانات SAMPLE اختيارية معلنة"),
     ("empty start", "يبدأ فارغا لبياناتك الفعلية"), ("wipe typed confirm", "إعادة تهيئة / مسح كل البيانات"),
-    ("guide", "دليل الاستخدام — سير العمل الفعلي"), ("version note", "الإصدار v2 — 2026-12-27"),
+    ("guide", "دليل الاستخدام — سير العمل الفعلي"), ("version note", "الإصدار v3 — 2026-12-27"),
     ("month lock UI", "قفل شهر التحصيلات"), ("follow-up list", "متابعة المطالبات"),
     ("expiry watchlist", "قائمة صلاحية المخزون"), ("provider statement", "كشف مستحقات مقدمي الخدمة"),
     ("collection exceptions", "استثناءات مطابقة التحصيل"), ("local xls export", "تصدير Excel (.xls) منسق"),
@@ -134,7 +134,11 @@ console.log(JSON.stringify({t, checks: checks(st, "2026-12-26"), trt, ts, b1prof
         discountPct:0,unitCost:1}, nst.services, null),
       badDate: validateInventory({code:"I9",name:"x",branch:"b",expiry:"2026-02-30",qty:1,
         unitCost:1,salePrice:2,reorderLevel:0,avgDaily:1},[],null),
-      negative: validateExpense({branch:"b",category:"x",amount:-1})}; })()}));
+      negative: validateExpense({branch:"b",category:"x",amount:-1}),
+      fefo: fefoPlan(nst,"2026-12-26","").map(x=>({id:x.item.id,rank:x.rank,expected:x.expected,atRisk:x.atRisk,atRiskValue:x.atRiskValue,action:x.action})),
+      owners: rejectionOwnerSummary(nst,"2026-12-26",""),
+      backupVersion: makeBackup(nst).version,
+      v2backup: validateBackup(Object.assign(makeBackup(nst),{version:2})).ok}; })()}));
 """
         hp = Path(td) / "harness.js"; hp.write_text(harness, encoding="utf-8")
         r = subprocess.run([node, str(hp), str(ROOT / "sample-data.csv")],
@@ -157,7 +161,7 @@ console.log(JSON.stringify({t, checks: checks(st, "2026-12-26"), trt, ts, b1prof
                   "31–60":28900,"61–90":21920,"أكثر من 90":20420}, str(t["aging"]))
             check("branch profits", [round(p["profit"],2) for p in t["pls"]] ==
                   [110893.60, 76647.80, 38742.60], str(t["pls"]))
-            check("10 zero checks pass", len(d["checks"]) == 10 and
+            check("11 zero checks pass", len(d["checks"]) == 11 and
                   all(c["pass"] and approx(c["amount"], 0) for c in d["checks"]))
             check("CSV round-trip totals", approx(d["trt"]["profit"], t["profit"]) and
                   approx(d["trt"]["claimsOutstanding"], t["claimsOutstanding"]) and
@@ -193,19 +197,23 @@ console.log(JSON.stringify({t, checks: checks(st, "2026-12-26"), trt, ts, b1prof
             check("v2 invalid backup rejected", v2["badBackupOk"] is False and len(v2["badBackupErrors"]) == 1)
             check("v2 local xls sheets", v2["xmlSheets"] is True)
             check("v2 paid<=owed validation", len(v2["paidTooMuch"]) == 1)
-            check("v2 rejected needs reason", len(v2["rejectedNoReason"]) == 1)
+            check("v3 rejected needs reason owner category deadline action", len(v2["rejectedNoReason"]) >= 5)
             check("v2 duplicate service code", len(v2["dupService"]) == 1)
             check("v2 invalid expiry date", len(v2["badDate"]) == 1)
             check("v2 negative amount", len(v2["negative"]) == 1)
+            check("v3 FEFO earlier lot first", any(x["id"]=="I2" and x["rank"]==1 for x in v2["fefo"]) and any(x["id"]=="I13" and x["rank"]==2 for x in v2["fefo"]), str(v2["fefo"]))
+            check("v3 FEFO at-risk value positive", sum(x["atRiskValue"] for x in v2["fefo"]) > 0)
+            check("v3 rejection owner summary", len(v2["owners"])==1 and v2["owners"][0]["count"]==1 and approx(v2["owners"][0]["amount"],18900), str(v2["owners"]))
+            check("v3 backup version and v2 accepted", v2["backupVersion"]==3 and v2["v2backup"] is True)
 else:
     skipped.append("node JS tests"); print("SKIP node not available")
 
 # --- workbook structure ---
 from openpyxl import load_workbook
 wb = load_workbook(ROOT / "clinic-pharmacy-finance.xlsx")
-expected_sheets = ["شرح","خدمات-إيرادات","مطالبات-تأمين","مخزون-صيدلية",
+expected_sheets = ["شرح","خدمات-إيرادات","مطالبات-تأمين","مخزون-صيدلية","خطة-FEFO","مالكو-الرفض",
                    "تحصيلات-يومية","مستحقات-ومصروفات","أرباح-فروع-فحوصات"]
-check("workbook 7 Arabic sheets", wb.sheetnames == expected_sheets, str(wb.sheetnames))
+check("workbook 9 Arabic sheets", wb.sheetnames == expected_sheets, str(wb.sheetnames))
 check("workbook no external links", len(getattr(wb, "_external_links", [])) == 0)
 for name in expected_sheets:
     ws = wb[name]
@@ -242,11 +250,11 @@ if soffice:
             check("recalc profit total", approx(pl["K8"].value, 226284), str(pl["K8"].value))
             check("recalc branch profits", approx(pl["K5"].value, 110893.60) and
                   approx(pl["K6"].value, 76647.80) and approx(pl["K7"].value, 38742.60))
-            check("recalc 10 checks zero", all(approx(pl.cell(row=r, column=2).value, 0)
-                  for r in range(12, 22)),
-                  str([pl.cell(row=r, column=2).value for r in range(12, 22)]))
+            check("recalc 11 checks zero", all(approx(pl.cell(row=r, column=2).value, 0)
+                  for r in range(12, 23)),
+                  str([pl.cell(row=r, column=2).value for r in range(12, 23)]))
             check("recalc check statuses", all(pl.cell(row=r, column=3).value == "مطابق ✓"
-                  for r in range(12, 22)))
+                  for r in range(12, 23)))
             check("recalc provider paid/balance", approx(rw["مستحقات-ومصروفات"]["K25"].value, 113000)
                   and approx(rw["مستحقات-ومصروفات"]["L25"].value, 232904))
             check("recalc collection exception 150", approx(rw["تحصيلات-يومية"]["L35"].value, 150))
