@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for MedLedger SAMPLE (clinic-pharmacy-finance). Run: python3 tests/run_tests.py"""
+"""Tests for MedLedger v2 real-use (clinic-pharmacy-finance). Run: python3 tests/run_tests.py"""
 import json, re, shutil, subprocess, sys, tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -33,20 +33,30 @@ for name, needle in [
     ("tables internal scroll", ".tablewrap{overflow-x:auto"),
     ("fluid grids", "minmax(min(215px,100%),1fr)"), ("fluid charts", ".fill{"),
     ("print landscape", "@page{size:A4 landscape"), ("localStorage", "localStorage"),
-    ("reset SAMPLE", "إعادة بيانات SAMPLE"), ("CSV export", "تصدير CSV"),
-    ("CSV import", "استيراد CSV"), ("SAMPLE labelled", "SAMPLE — كل البيانات خيالية"),
+    ("SAMPLE opt-in", "تحميل بيانات SAMPLE التجريبية"), ("CSV export", "تصدير CSV"),
+    ("Excel/CSV import", "استيراد Excel / CSV"), ("SAMPLE labelled", "بيانات SAMPLE اختيارية معلنة"),
+    ("empty start", "يبدأ فارغا لبياناتك الفعلية"), ("wipe typed confirm", "إعادة تهيئة / مسح كل البيانات"),
+    ("guide", "دليل الاستخدام — سير العمل الفعلي"), ("version note", "الإصدار v2 — 2026-12-27"),
+    ("month lock UI", "قفل شهر التحصيلات"), ("follow-up list", "متابعة المطالبات"),
+    ("expiry watchlist", "قائمة صلاحية المخزون"), ("provider statement", "كشف مستحقات مقدمي الخدمة"),
+    ("collection exceptions", "استثناءات مطابقة التحصيل"), ("local xls export", "تصدير Excel (.xls) منسق"),
+    ("json backup", "نسخة JSON احتياطية"), ("import preview", "معاينة الاستيراد"),
+    ("appealed status", "مستأنفة"), ("rejection reason", "سبب الرفض"),
     ("finance-only disclaimer", "لا سجلات طبية ولا تشخيص ولا بيانات مرضى"),
-    ("author credited", "Ahmed Ezzat Ahmed"), ("no external CDN", "cdn"),
+    ("author credited", "Ahmed Ezzat Ahmed"),
 ]:
-    if name == "no external CDN":
-        check(name, "http://" not in html and "https://" not in html)
-    elif name == "16px inputs small screens":
+    if name == "16px inputs small screens":
         check(name, needle in html and "font-size:16px" in html)
     else:
         check(name, needle in html)
 check("no fixed page width overflow risk", "width:100vw" not in html and "min-width:1440" not in html)
 check("README homepage placeholder", "https://ahmedezzat72.github.io/clinic-pharmacy-finance/" in readme)
-check("README honest positioning", "تعليمي لعرض مهارات المحاسبة" in readme and "ليس منتجًا طبيًا" in readme)
+check("README honest positioning", "ليس منتجًا طبيًا" in readme)
+check("no CDN / external scripts", "jsdelivr" not in html and "ExcelJS" not in html
+      and "<script src" not in html and "http://" not in html)
+check("wipe requires typing مسح", 'typed.trim()!=="مسح"' in html)
+check("migration preserves saved data", "normalizeState(JSON.parse(localStorage.getItem(KEY)))" in html
+      and "existing saved data migrated" in html)
 
 # --- forbidden expertise claims (terms assembled to keep literals out of the repo) ---
 forbidden = ["P" + "OS", "O" + "doo", "S" + "AP", "Quick" + "Books", "X" + "ero",
@@ -68,7 +78,7 @@ check("preview labelled illustration+SAMPLE",
 
 # --- JS syntax + logic via node ---
 node = shutil.which("node")
-script = re.search(r"<script>(.*)</script>", html, re.S).group(1)
+script = re.search(r"<script>(.*?)</script>", html, re.S).group(1)
 calc = html.split("/*CALC_START*/")[1].split("/*CALC_END*/")[0]
 if node:
     with tempfile.TemporaryDirectory() as td:
@@ -90,7 +100,41 @@ console.log(JSON.stringify({t, checks: checks(st, "2026-12-26"), trt, ts, b1prof
   inv: inventoryCalc({qty:20, unitCost:10, salePrice:15, expiry:"2027-01-10",
                       reorderLevel:25, avgDaily:2}, "2026-12-26"),
   expired: inventoryCalc({qty:5, unitCost:10, salePrice:15, expiry:"2026-12-01",
-                          reorderLevel:3, avgDaily:1}, "2026-12-26").status}));
+                          reorderLevel:3, avgDaily:1}, "2026-12-26").status,
+  v2: (() => { const nst = normalizeState(seedState("2026-12-26"));
+    const imp = importSheets([[["entity","code","branch","insurer","date","dueDate","amount","approved","collected","status"],
+      ["claims","CLM-9","فرع أ","تأمين س","2026-12-01","2026-12-31","1000","900","950","محصلة جزئيًا"],
+      ["claims","CLM-10","فرع أ","تأمين س","2026-12-01","2026-12-31","1000","900","400","محصلة جزئيًا"],
+      ["claims","CLM-10","فرع أ","تأمين س","2026-12-01","2026-12-31","1000","900","400","محصلة جزئيًا"]]], []);
+    const ar = importSheets([[["رقم المطالبة","الفرع","شركة التأمين","تاريخ المطالبة","تاريخ الاستحقاق","المبلغ المقدم","المعتمد","المحصل","الحالة"],
+      ["CLM-20","فرع أ","تأمين س","01/12/2026","31/12/2026","1,000","900","400","محصلة جزئيًا"]]], []);
+    const lockedImp = importSheets([[["entity","branch","date","cash","card","insurer"],
+      ["collections","فرع أ","2026-11-05","100","50","25"]]], ["2026-11"]);
+    const bk = validateBackup(makeBackup(nst));
+    const badBk = validateBackup({app:"clinic-pharmacy-finance",
+      branches:[{id:"B1",name:"x",pharmacySales:-5,cogsPct:50}],
+      services:[],claims:[],inventory:[],collections:[],providers:[],expenses:[]});
+    const xml = buildExcelXml(nst, "2026-12-26");
+    return {emptyMode: emptyState().mode, emptyBranches: emptyState().branches.length,
+      migratedMode: nst.mode, migratedCode: nst.claims[0].code,
+      followUp: claimFollowUpList(nst,"2026-12-26","").length,
+      watch: expiryWatchlist(nst,"2026-12-26","").map(x=>x.item.id+":"+x.calc.status),
+      exceptions: collectionExceptions(nst,"").map(x=>x.totalDiff),
+      impErrors: imp.errors, impClaims: imp.claims.length,
+      arClaims: ar.claims.length, arDate: ar.claims[0] && ar.claims[0].date,
+      lockedErrors: lockedImp.errors,
+      backupOk: bk.ok, badBackupOk: badBk.ok, badBackupErrors: badBk.errors,
+      xmlSheets: ["ملخص","المطالبات والمتابعة","قائمة الصلاحية","كشف المقدمين","الفحوصات"]
+        .every(n=>xml.includes(n)),
+      paidTooMuch: validateProvider(nst,{provider:"x",branch:nst.branches[0].name,
+        payoutPct:0,fixed:100,deductions:0,paid:200},[],null),
+      rejectedNoReason: validateClaim({code:"X1",insurer:"s",branch:"b",date:"2026-12-01",
+        dueDate:"2026-12-31",amount:100,approved:0,collected:0,status:"مرفوضة"},[],null),
+      dupService: validateService({code:"S1",name:"x",branch:"b",provider:"p",qty:1,price:10,
+        discountPct:0,unitCost:1}, nst.services, null),
+      badDate: validateInventory({code:"I9",name:"x",branch:"b",expiry:"2026-02-30",qty:1,
+        unitCost:1,salePrice:2,reorderLevel:0,avgDaily:1},[],null),
+      negative: validateExpense({branch:"b",category:"x",amount:-1})}; })()}));
 """
         hp = Path(td) / "harness.js"; hp.write_text(harness, encoding="utf-8")
         r = subprocess.run([node, str(hp), str(ROOT / "sample-data.csv")],
@@ -113,7 +157,7 @@ console.log(JSON.stringify({t, checks: checks(st, "2026-12-26"), trt, ts, b1prof
                   "31–60":28900,"61–90":21920,"أكثر من 90":20420}, str(t["aging"]))
             check("branch profits", [round(p["profit"],2) for p in t["pls"]] ==
                   [110893.60, 76647.80, 38742.60], str(t["pls"]))
-            check("8 zero checks pass", len(d["checks"]) == 8 and
+            check("10 zero checks pass", len(d["checks"]) == 10 and
                   all(c["pass"] and approx(c["amount"], 0) for c in d["checks"]))
             check("CSV round-trip totals", approx(d["trt"]["profit"], t["profit"]) and
                   approx(d["trt"]["claimsOutstanding"], t["claimsOutstanding"]) and
@@ -131,6 +175,28 @@ console.log(JSON.stringify({t, checks: checks(st, "2026-12-26"), trt, ts, b1prof
                   and d["inv"]["reorder"] is True and d["inv"]["suggestedOrder"] == 30
                   and d["inv"]["coverDays"] == 10)
             check("expired status unit", d["expired"] == "expired")
+            v2 = d["v2"]
+            check("v2 empty start", v2["emptyMode"] == "empty" and v2["emptyBranches"] == 0)
+            check("v2 migration keeps SAMPLE data", v2["migratedMode"] == "sample" and v2["migratedCode"] == "C1")
+            check("v2 follow-up list count 7", v2["followUp"] == 7, str(v2["followUp"]))
+            check("v2 expiry watchlist 30/60/90", "I10:d60" in v2["watch"] and "I3:d90" in v2["watch"]
+                  and "I6:d30" in v2["watch"] and "I11:expired" in v2["watch"], str(v2["watch"]))
+            check("v2 collection exception 150", v2["exceptions"] == [150])
+            check("v2 provider paid/balance totals", approx(t["providerPaid"], 113000)
+                  and approx(t["providerBalance"], 232904))
+            check("v2 import numbered errors + dup claim", len(v2["impErrors"]) == 2
+                  and "صف 2" in v2["impErrors"][0] and v2["impClaims"] == 1, str(v2["impErrors"]))
+            check("v2 arabic-header import", v2["arClaims"] == 1 and v2["arDate"] == "2026-12-01")
+            check("v2 locked month import blocked", len(v2["lockedErrors"]) == 1
+                  and "مقفل" in v2["lockedErrors"][0], str(v2["lockedErrors"]))
+            check("v2 backup round-trip valid", v2["backupOk"] is True)
+            check("v2 invalid backup rejected", v2["badBackupOk"] is False and len(v2["badBackupErrors"]) == 1)
+            check("v2 local xls sheets", v2["xmlSheets"] is True)
+            check("v2 paid<=owed validation", len(v2["paidTooMuch"]) == 1)
+            check("v2 rejected needs reason", len(v2["rejectedNoReason"]) == 1)
+            check("v2 duplicate service code", len(v2["dupService"]) == 1)
+            check("v2 invalid expiry date", len(v2["badDate"]) == 1)
+            check("v2 negative amount", len(v2["negative"]) == 1)
 else:
     skipped.append("node JS tests"); print("SKIP node not available")
 
@@ -140,7 +206,7 @@ wb = load_workbook(ROOT / "clinic-pharmacy-finance.xlsx")
 expected_sheets = ["شرح","خدمات-إيرادات","مطالبات-تأمين","مخزون-صيدلية",
                    "تحصيلات-يومية","مستحقات-ومصروفات","أرباح-فروع-فحوصات"]
 check("workbook 7 Arabic sheets", wb.sheetnames == expected_sheets, str(wb.sheetnames))
-check("no external links", len(getattr(wb, "_external_links", [])) == 0)
+check("workbook no external links", len(getattr(wb, "_external_links", [])) == 0)
 for name in expected_sheets:
     ws = wb[name]
     check(f"sheet RTL+print: {name}", ws.sheet_view.rightToLeft is True and
@@ -176,11 +242,17 @@ if soffice:
             check("recalc profit total", approx(pl["K8"].value, 226284), str(pl["K8"].value))
             check("recalc branch profits", approx(pl["K5"].value, 110893.60) and
                   approx(pl["K6"].value, 76647.80) and approx(pl["K7"].value, 38742.60))
-            check("recalc 8 checks zero", all(approx(pl.cell(row=r, column=2).value, 0)
-                  for r in range(12, 20)),
-                  str([pl.cell(row=r, column=2).value for r in range(12, 20)]))
+            check("recalc 10 checks zero", all(approx(pl.cell(row=r, column=2).value, 0)
+                  for r in range(12, 22)),
+                  str([pl.cell(row=r, column=2).value for r in range(12, 22)]))
             check("recalc check statuses", all(pl.cell(row=r, column=3).value == "مطابق ✓"
-                  for r in range(12, 20)))
+                  for r in range(12, 22)))
+            check("recalc provider paid/balance", approx(rw["مستحقات-ومصروفات"]["K25"].value, 113000)
+                  and approx(rw["مستحقات-ومصروفات"]["L25"].value, 232904))
+            check("recalc collection exception 150", approx(rw["تحصيلات-يومية"]["L35"].value, 150))
+            check("recalc expiry d60 bucket", rw["مخزون-صيدلية"]["O14"].value == "تنتهي ≤60 يومًا",
+                  str(rw["مخزون-صيدلية"]["O14"].value))
+            check("rejection reason in workbook", "SAMPLE" in str(rw["مطالبات-تأمين"]["O15"].value))
             check("recalc claims outstanding", approx(rw["مطالبات-تأمين"]["J35"].value, 176595))
             check("recalc insurer match", approx(rw["تحصيلات-يومية"]["F35"].value, 205980) and
                   approx(rw["مطالبات-تأمين"]["H35"].value, 205980))
@@ -193,3 +265,14 @@ else:
 print(f"\n{len(passed)} passed, {len(failed)} failed, {len(skipped)} skipped")
 if failed:
     print("FAILED:", "; ".join(failed)); sys.exit(1)
+
+# --- local formatted Excel export check (no CDN) ---
+def _excel_export_check():
+    import pathlib as _p
+    _html = (_p.Path(__file__).resolve().parent.parent / "index.html").read_text(encoding="utf-8")
+    assert "buildExcelXml" in _html, "local SpreadsheetML export missing"
+    assert "تصدير Excel (.xls) منسق" in _html, "excel export button missing"
+    assert "jsdelivr" not in _html and "ExcelJS" not in _html, "CDN export must be gone"
+    print("PASS local formatted Excel export present, no CDN")
+_excel_export_check()
+
