@@ -34,15 +34,15 @@ for name, needle in [
     ("fluid grids", "minmax(min(215px,100%),1fr)"), ("fluid charts", ".fill{"),
     ("print landscape", "@page{size:A4 landscape"), ("localStorage", "localStorage"),
     ("SAMPLE opt-in", "تحميل بيانات SAMPLE التجريبية"), ("CSV export", "تصدير CSV"),
-    ("Excel/CSV import", "استيراد Excel / CSV"), ("SAMPLE labelled", "بيانات SAMPLE اختيارية معلنة"),
-    ("empty start", "يبدأ فارغا لبياناتك الفعلية"), ("wipe typed confirm", "إعادة تهيئة / مسح كل البيانات"),
-    ("guide", "دليل الاستخدام — سير العمل الفعلي"), ("version note", "الإصدار v3 — 2026-12-27"),
-    ("month lock UI", "قفل شهر التحصيلات"), ("follow-up list", "متابعة المطالبات"),
+    ("Excel/CSV import", "استيراد Excel / CSV"), ("SAMPLE labelled", "البيانات التجريبية (SAMPLE) اختيارية ومعلنة"),
+    ("empty start", "يبدأ فارغًا لبياناتك الفعلية"), ("wipe typed confirm", "مسح كل البيانات والبدء من جديد"),
+    ("guide", "دليل الاستخدام — طريقة الاستخدام خطوة بخطوة"), ("version note", "الإصدار v3 — 27/12/2026"),
+    ("month lock UI", "شهر التحصيلات المراد قفله بعد اعتماده"), ("follow-up list", "متابعة المطالبات"),
     ("expiry watchlist", "قائمة صلاحية المخزون"), ("provider statement", "كشف مستحقات مقدمي الخدمة"),
-    ("collection exceptions", "استثناءات مطابقة التحصيل"), ("local xls export", "تصدير Excel (.xls) منسق"),
-    ("json backup", "نسخة JSON احتياطية"), ("import preview", "معاينة الاستيراد"),
+    ("collection exceptions", "فروق مطابقة التحصيل"), ("local xls export", "تصدير تقرير Excel (.xls)"),
+    ("json backup", "حفظ نسخة احتياطية (JSON)"), ("import preview", "معاينة الاستيراد"),
     ("appealed status", "مستأنفة"), ("rejection reason", "سبب الرفض"),
-    ("finance-only disclaimer", "لا سجلات طبية ولا تشخيص ولا بيانات مرضى"),
+    ("finance-only disclaimer", "لا سجلات طبية، ولا تشخيص، ولا بيانات مرضى"),
     ("author credited", "Ahmed Ezzat Ahmed"),
 ]:
     if name == "16px inputs small screens":
@@ -51,7 +51,7 @@ for name, needle in [
         check(name, needle in html)
 check("no fixed page width overflow risk", "width:100vw" not in html and "min-width:1440" not in html)
 check("README homepage placeholder", "https://ahmedezzat72.github.io/clinic-pharmacy-finance/" in readme)
-check("README honest positioning", "ليس منتجًا طبيًا" in readme)
+check("README honest positioning", "ليس التطبيق منتجا طبيا" in readme)
 check("no CDN / external scripts", "jsdelivr" not in html and "ExcelJS" not in html
       and "<script src" not in html and "http://" not in html)
 check("wipe requires typing مسح", 'typed.trim()!=="مسح"' in html)
@@ -124,7 +124,7 @@ console.log(JSON.stringify({t, checks: checks(st, "2026-12-26"), trt, ts, b1prof
       arClaims: ar.claims.length, arDate: ar.claims[0] && ar.claims[0].date,
       lockedErrors: lockedImp.errors,
       backupOk: bk.ok, badBackupOk: badBk.ok, badBackupErrors: badBk.errors,
-      xmlSheets: ["ملخص","المطالبات والمتابعة","قائمة الصلاحية","كشف المقدمين","الفحوصات"]
+      xmlSheets: ["ملخص","المطالبات والمتابعة","قائمة الصلاحية","كشف مقدمي الخدمة","فحوصات المطابقة","بيانات للاستيراد"]
         .every(n=>xml.includes(n)),
       paidTooMuch: validateProvider(nst,{provider:"x",branch:nst.branches[0].name,
         payoutPct:0,fixed:100,deductions:0,paid:200},[],null),
@@ -211,7 +211,7 @@ else:
 # --- workbook structure ---
 from openpyxl import load_workbook
 wb = load_workbook(ROOT / "clinic-pharmacy-finance.xlsx")
-expected_sheets = ["شرح","خدمات-إيرادات","مطالبات-تأمين","مخزون-صيدلية","خطة-FEFO","مالكو-الرفض",
+expected_sheets = ["شرح","خدمات-إيرادات","مطالبات-تأمين","مخزون-صيدلية","خطة-الصرف-بالأقرب-انتهاء","متابعة-الرفض",
                    "تحصيلات-يومية","مستحقات-ومصروفات","أرباح-فروع-فحوصات"]
 check("workbook 9 Arabic sheets", wb.sheetnames == expected_sheets, str(wb.sheetnames))
 check("workbook no external links", len(getattr(wb, "_external_links", [])) == 0)
@@ -258,7 +258,7 @@ if soffice:
             check("recalc provider paid/balance", approx(rw["مستحقات-ومصروفات"]["K25"].value, 113000)
                   and approx(rw["مستحقات-ومصروفات"]["L25"].value, 232904))
             check("recalc collection exception 150", approx(rw["تحصيلات-يومية"]["L35"].value, 150))
-            check("recalc expiry d60 bucket", rw["مخزون-صيدلية"]["O14"].value == "تنتهي ≤60 يومًا",
+            check("recalc expiry d60 bucket", rw["مخزون-صيدلية"]["O14"].value == "تنتهي خلال 60 يومًا أو أقل",
                   str(rw["مخزون-صيدلية"]["O14"].value))
             check("rejection reason in workbook", "SAMPLE" in str(rw["مطالبات-تأمين"]["O15"].value))
             check("recalc claims outstanding", approx(rw["مطالبات-تأمين"]["J35"].value, 176595))
@@ -270,6 +270,30 @@ if soffice:
 else:
     skipped.append("LibreOffice recalc"); print("SKIP LibreOffice not available")
 
+# --- dates + Excel/CSV import-export round trip (DD/MM/YYYY) ---
+if node:
+    import json as _json
+    _core = calc
+    _js = _core + '\nfunction unesc(s){return s.replace(/&lt;/g,\'<\').replace(/&gt;/g,\'>\').replace(/&quot;/g,\'"\').replace(/&amp;/g,\'&\');}\nfunction serialOf(iso){return Math.round((new Date(iso+\'T00:00:00Z\')-Date.UTC(1899,11,30))/86400000);}\nfunction parseML(xml){const sheets=[];const wsRe=/<Worksheet ss:Name="([^"]*)">([\\s\\S]*?)<\\/Worksheet>/g;let m;\n  while((m=wsRe.exec(xml))){const rows=[];const rowRe=/<Row[^>]*>([\\s\\S]*?)<\\/Row>/g;let r;\n    while((r=rowRe.exec(m[2]))){const cells=[];const cellRe=/<Cell([^>]*)>(?:<Data ss:Type="([^"]*)">([\\s\\S]*?)<\\/Data>)?<\\/Cell>/g;let c;\n      while((c=cellRe.exec(r[1]))){const im=/ss:Index="(\\d+)"/.exec(c[1]);\n        if(im){while(cells.length<+im[1]-1)cells.push(\'\');}\n        let v=c[3]==null?\'\':unesc(c[3]);\n        if(c[2]===\'DateTime\')v=serialOf(v.slice(0,10));else if(c[2]===\'Number\')v=Number(v);\n        cells.push(v);}\n      rows.push(cells);}\n    sheets.push({name:unesc(m[1]),rows});}\n  return sheets;}\n\nconst out={};\nout.fmt=[fmtDate(\'2026-12-29\'),fmtMonth(\'2026-12\')];\nout.parse=[parseDateLoose(\'29/12/2026\'),parseDateLoose(\'2026-12-29\'),\n  parseDateLoose(serialOf(\'2026-12-29\')),parseDateLoose(\'31/02/2026\')||\'rejected\',\n  parseDateLoose(\'٢٩/١٢/٢٠٢٦\')];\nconst st=seedState(\'2026-12-26\');\nconst pick=t=>[t.serviceNet,t.claimsCollected,t.inventoryValue,t.profit];\nout.before=pick(totals(st,\'\',\'2026-12-26\'));\nout.csvAfter=pick(totals(parseCSV(toCSV(st)),\'\',\'2026-12-26\'));\nconst xml=buildExcelXml(st,\'2026-12-26\');\nout.xmlMeta=[(xml.match(/ss:Type="DateTime"/g)||[]).length>50,\n  (xml.match(/ss:Type="Number"/g)||[]).length>100,xml.includes(\'dd/mm/yyyy\'),\n  xml.includes(\'بيانات للاستيراد\')];\nconst imp=importSheets(parseML(xml).map(s=>s.rows),[]);\nout.excelAfter=pick(totals(imp,\'\',\'2026-12-26\'));\nout.excelErrors=imp.errors.length;\nconst ar=importSheets([[[\'رقم المطالبة\',\'الفرع\',\'شركة التأمين\',\'تاريخ المطالبة\',\'تاريخ الاستحقاق\',\'المبلغ المقدم\',\'المبلغ المعتمد\',\'المبلغ المحصل\',\'الحالة\'],\n  [\'CLM-1\',\'فرع أ\',\'تأمين س\',\'01/12/2026\',\'31/12/2026\',\'1,000\',\'900\',\'400\',\'محصلة جزئيًا\']]],[]);\nconst en=importSheets([[[\'claim number\',\'branch\',\'insurance company\',\'claim date\',\'due date\',\'submitted amount\',\'approved amount\',\'collected amount\',\'claim status\'],\n  [\'CLM-2\',\'Branch A\',\'Insurer S\',\'2026-12-01\',\'31/12/2026\',1000,900,400,\'محصلة جزئيًا\']]],[]);\nout.headers=[ar.claims.length,ar.claims[0].date,en.claims.length,en.claims[0].dueDate];\nconst bad=importSheets([[[\'رقم المطالبة\',\'الفرع\',\'شركة التأمين\',\'تاريخ المطالبة\',\'تاريخ الاستحقاق\',\'المبلغ المقدم\',\'المبلغ المعتمد\',\'المبلغ المحصل\',\'الحالة\'],\n  [\'CLM-3\',\'فرع أ\',\'تأمين س\',\'31/02/2026\',\'31/12/2026\',\'abc\',\'900\',\'400\',\'محصلة جزئيًا\']]],[]);\nout.badError=bad.errors.join(\' \');\nconsole.log(JSON.stringify(out));\n'
+    with tempfile.TemporaryDirectory() as _td:
+        _p = Path(_td) / 'roundtrip.js'; _p.write_text(_js, encoding='utf-8')
+        _r = subprocess.run([node, str(_p)], capture_output=True, text=True)
+    _o = _json.loads(_r.stdout) if _r.returncode == 0 else {}
+    check('dates display DD/MM/YYYY and MM/YYYY', _o.get('fmt') == ['29/12/2026', '12/2026'], str(_o.get('fmt')))
+    check('date import accepts DD/MM/YYYY, ISO, Excel serial, Arabic digits; rejects 31/02',
+          _o.get('parse') == ['2026-12-29'] * 3 + ['rejected', '2026-12-29'], str(_o.get('parse')))
+    check('Excel export has real DateTime cells, numeric cells, dd/mm/yyyy format',
+          _o.get('xmlMeta') == [True, True, True, True], str(_o.get('xmlMeta')))
+    check('Arabic and English import headers both accepted',
+          len(_o.get('headers') or []) == 4 and _o['headers'][0] == 1 and _o['headers'][2] == 1, str(_o.get('headers')))
+    check('bad date gives clear Arabic error with example',
+          'تاريخ غير مفهوم' in (_o.get('badError') or '') and '29/12/2026' in (_o.get('badError') or ''), str(_o.get('badError')))
+    check('CSV export re-imports with totals preserved', _o.get('csvAfter') == _o.get('before'), str(_o))
+    check('Excel export re-imports with totals preserved and no errors',
+          _o.get('excelAfter') == _o.get('before') and _o.get('excelErrors') == 0, str(_o))
+check('no shadda in app, README, workbook builder, preview',
+      '\u0651' not in (html + readme + (ROOT / 'build_workbook.py').read_text(encoding='utf-8')
+                        + (ROOT / 'preview.svg').read_text(encoding='utf-8')))
 print(f"\n{len(passed)} passed, {len(failed)} failed, {len(skipped)} skipped")
 if failed:
     print("FAILED:", "; ".join(failed)); sys.exit(1)
@@ -279,7 +303,7 @@ def _excel_export_check():
     import pathlib as _p
     _html = (_p.Path(__file__).resolve().parent.parent / "index.html").read_text(encoding="utf-8")
     assert "buildExcelXml" in _html, "local SpreadsheetML export missing"
-    assert "تصدير Excel (.xls) منسق" in _html, "excel export button missing"
+    assert "تصدير تقرير Excel (.xls)" in _html, "excel export button missing"
     assert "jsdelivr" not in _html and "ExcelJS" not in _html, "CDN export must be gone"
     print("PASS local formatted Excel export present, no CDN")
 _excel_export_check()
