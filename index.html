@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>MedLedger v3 — مالية العيادات والصيدليات | Ahmed Ezzat Ahmed</title>
-<meta name="description" content="نظام مالي بالعربية للاستخدام الفعلي: إيرادات الخدمات، ومطالبات التأمين ومتابعتها، ومخزون الصيدلية وصلاحيته، والتحصيلات اليومية ومطابقتها، ومستحقات مقدمي الخدمة، وأرباح الفروع. يبدأ فارغًا، والبيانات التجريبية (SAMPLE) اختيارية ومعلنة. بيانات مالية فقط، دون أي بيانات مرضى.">
+<title>MedLedger v4 — مالية العيادات والصيدليات | Ahmed Ezzat Ahmed</title>
+<meta name="description" content="نظام مالي بالعربية للاستخدام الفعلي: إيرادات الخدمات، ومطالبات التأمين ومتابعتها، ومخزون الصيدلية وصلاحيته، والتحصيلات اليومية ومطابقتها، ومستحقات مقدمي الخدمة، وتسويات شركات التأمين، ومرتجعات الموردين، وأرباح الفروع. يبدأ فارغًا، والبيانات التجريبية (SAMPLE) اختيارية ومعلنة. بيانات مالية فقط، دون أي بيانات مرضى.">
 <style>
 :root{
   --emerald:#07332b;--emerald2:#0b4a3e;--gold:#c9a227;--gold2:#e7c65a;--ivory:#f7f2e7;
@@ -131,6 +131,7 @@ input,select,textarea{background:#fff}
 .kpi .v{overflow-wrap:anywhere;white-space:normal}
 .bar-row .lab,.bar-row .val{overflow-wrap:anywhere}
 @media (max-width:560px){.toolbar,.card{padding:13px}th,td{padding:8px 9px}h1{font-size:1.65rem}}
+small,.pill,.badge,.kpi .n{font-size:13px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -140,9 +141,9 @@ input,select,textarea{background:#fff}
   <div class="eyebrow">أحمد عزت أحمد · محاسب · مشروع لعرض مهارات المحاسبة وExcel</div>
   <h1><span class="latin">MedLedger</span> — دفتر مالية العيادات والصيدليات</h1>
   <p class="sub">إيرادات الخدمات، مطالبات التأمين وأعمارها، مخزون الصيدلية وصلاحيته ونقطة إعادة الطلب،
-  التحصيلات اليومية (نقدي / بطاقة / تأمين)، مستحقات مقدمي الخدمة، وأرباح كل فرع — في شاشة واحدة ومع فحوصات مطابقة يجب أن يكون فرقها صفرًا.</p>
+  التحصيلات اليومية (نقدي / بطاقة / تأمين)، مستحقات مقدمي الخدمة، تسويات شركات التأمين وفروقها، أعمار المستحقات حسب الشركة، مرتجعات قرب الانتهاء إلى المورد ومتابعة الإشعار الدائن، وأرباح كل فرع — في شاشة واحدة ومع فحوصات مطابقة يجب أن يكون فرقها صفرًا.</p>
   <div class="badges">
-    <span class="badge">الإصدار v3 — 27/12/2026 · يبدأ فارغًا لبياناتك الفعلية، والبيانات التجريبية (SAMPLE) اختيارية ومعلنة</span>
+    <span class="badge">الإصدار v4 — 30/12/2026 · يبدأ فارغًا لبياناتك الفعلية، والبيانات التجريبية (SAMPLE) اختيارية ومعلنة</span>
     <span class="badge warn" id="modeBadge">وضع فارغ</span>
     <span class="badge">بيانات مالية فقط: لا سجلات طبية، ولا تشخيص، ولا بيانات مرضى</span>
     <span class="badge">بالعربية · يعمل دون إنترنت · بياناتك محفوظة في متصفحك فقط</span>
@@ -152,7 +153,7 @@ input,select,textarea{background:#fff}
 <nav class="tabs" aria-label="أقسام التطبيق">
   <a href="#dashboard">المؤشرات الرئيسية</a><a href="#services">الخدمات</a><a href="#claims">مطالبات التأمين</a>
   <a href="#inventory">مخزون الصيدلية</a><a href="#collections">التحصيلات</a>
-  <a href="#providers">مقدمو الخدمة والمصروفات</a><a href="#pl">أرباح الفروع</a><a href="#reports">التقارير والمتابعة</a><a href="#checks">فحوصات المطابقة</a><a href="#guidePanel">دليل الاستخدام</a>
+  <a href="#remittances">تسويات شركات التأمين</a><a href="#supplier-returns">مرتجعات الموردين</a><a href="#providers">مقدمو الخدمة والمصروفات</a><a href="#pl">أرباح الفروع</a><a href="#reports">التقارير والمتابعة</a><a href="#checks">فحوصات المطابقة</a><a href="#guidePanel">دليل الاستخدام</a>
 </nav>
 
 <section class="toolbar" aria-label="الفلاتر وأدوات البيانات">
@@ -192,8 +193,10 @@ input,select,textarea{background:#fff}
     <li><strong>المخزون والصرف بالأقرب انتهاء (FEFO):</strong> سجل كل تشغيلة على حدة: المورد، ومكان التخزين، وتاريخ الاستلام، وعدد أيام إيقاف البيع قبل الانتهاء، وآخر موعد لإرجاعها إلى المورد. هذه الخطة ترتب نفس الصنف بالأقرب انتهاء أولًا، وتحسب المتوقع بيعه قبل إيقاف البيع بعد خصم أيام التشغيلات الأقدم، والكمية والقيمة التي قد تنتهي قبل بيعها، والإجراء المقترح: الإرجاع إلى المورد، أو النقل إلى فرع آخر، أو تخفيض السعر حسب سياستك، أو عزل الصنف المنتهي. هذا اقتراح مالي فقط، ولا يغير كميات المخزون تلقائيًا.</li>
     <li><strong>التحصيل اليومي:</strong> سجل المبالغ المسجلة: نقدي وبطاقة وتأمين. وعند عد النقود فعليًا أدخل المبلغ المعدود، فيظهر الفرق في قائمة فروق مطابقة التحصيل. بعد اعتماد الشهر اقفله حتى لا يعدل ولا يستورد إليه أي تحصيل حتى تفك القفل.</li>
     <li><strong>مستحقات مقدمي الخدمة:</strong> النسبة والمبلغ الثابت والخصومات تحددها أنت لكل مقدم خدمة. وسجل المبلغ المدفوع فعليًا، على ألا يتجاوز الصافي المستحق، فيظهر الرصيد المتبقي في كشف مقدم الخدمة.</li>
-    <li><strong>الاستيراد:</strong> يمكنك استيراد ملف Excel (.xlsx أو .xls) أو CSV بعناوين أعمدة عربية أو إنجليزية: الخدمات، والمطالبات، والمخزون، والتحصيلات، ومقدمو الخدمة، والمصروفات، والفروع. عمود نوع البيانات اختياري. التواريخ تقبل بصيغة يوم/شهر/سنة مثل 29/12/2026، أو سنة-شهر-يوم، أو خلية تاريخ حقيقية في Excel. قبل التطبيق تظهر معاينة، وتظهر الأخطاء مرقمة برقم الصف، والصفوف الخاطئة لا تستورد وتذكر في المعاينة بوضوح.</li>
+    <li><strong>الاستيراد:</strong> يمكنك استيراد ملف Excel (.xlsx أو .xls) أو CSV بعناوين أعمدة عربية أو إنجليزية: الخدمات، والمطالبات، وتسويات شركات التأمين، والمخزون، ومرتجعات الموردين، والتحصيلات، ومقدمو الخدمة، والمصروفات، والفروع. عمود نوع البيانات اختياري. التواريخ تقبل بصيغة يوم/شهر/سنة مثل 29/12/2026، أو سنة-شهر-يوم، أو خلية تاريخ حقيقية في Excel. قبل التطبيق تظهر معاينة، وتظهر الأخطاء مرقمة برقم الصف، والصفوف الخاطئة لا تستورد وتذكر في المعاينة بوضوح.</li>
     <li><strong>التصدير والنسخ:</strong> تقرير Excel (.xls) منسق يجهز في متصفحك دون أي مكتبات خارجية، وفيه ورقة «بيانات للاستيراد» تستطيع استيرادها من جديد كما هي. وملف CSV بالتواريخ بصيغة يوم/شهر/سنة. ونسخة احتياطية (JSON) تحفظها وتستعيدها بعد التحقق الكامل منها قبل استبدال البيانات. «مسح كل البيانات» يطلب تأكيدًا مزدوجًا وكتابة «مسح».</li>
+    <li><strong>تسويات شركات التأمين:</strong> عند وصول كشف تسوية من الشركة سجل كل سطر برقمه ورقم المطالبة المرتبطة والمبلغ المقدم والمبلغ المعترف به والمدفوع وحصة المريض المالية والمرفوض والمعلق، دون أي اسم أو بيانات شخصية. التسوية التعاقدية = المقدم − المعترف به وهي فرق يتحمله مقدم الخدمة ولا يحمل على المريض، وغير الموزع = المعترف به ناقص مجموع المدفوع وحصة المريض والمرفوض والمعلق، وأي رقم غير صفري فيه يحتاج مراجعة مع الشركة. جدول أعمار المستحقات حسب شركة التأمين في التقارير يجمع المتبقي لكل شركة في فئات العمر.</li>
+    <li><strong>مرتجعات قرب الانتهاء إلى المورد:</strong> سجل كل مرتجع برقمه والمورد والصنف والتشغيلة وتاريخ الانتهاء وتاريخ الإرسال والكمية وتكلفة الوحدة والائتمان المتوقع. المرتجع لا يكتمل بخروج البضاعة بل عند وصول الإشعار الدائن، فسجل الائتمان المستلم ومرجع الإشعار، ويظهر الائتمان المعلق = المتوقع − المستلم للمتابعة مع المورد. لا يغير هذا القسم كمية المخزون تلقائيا، فسجل خروج البضاعة بنفسك في قسم المخزون عند حدوثه. شروط القبول ونسب الائتمان تختلف حسب المورد واتفاقك معه.</li>
     <li><strong>الحدود:</strong> هذه أداة متابعة مالية أعدها محاسب، وليست نظامًا طبيًا ولا نظامًا محاسبيًا معتمدًا، ولا تقدم استشارة ضريبية أو قانونية. راجع قراراتك المالية مع مختص مستقل.</li>
   </ol>
 </section>
@@ -233,6 +236,14 @@ input,select,textarea{background:#fff}
     <div id="lockedList" aria-live="polite"></div>
   </div></section>
 
+<section class="card" id="remittances"><h2>تسويات شركات التأمين وفروق التسوية</h2>
+  <p class="hint">كل سطر من كشف تسوية الشركة: المبلغ المقدم، والمبلغ المعترف به، والمدفوع، وحصة المريض المالية دون أي بيانات شخصية، والمرفوض، والمعلق. التسوية التعاقدية = المقدم − المعترف به ولا تحمل على المريض، وغير الموزع يجب أن يكون صفرا وإلا احتاج مراجعة مع الشركة.</p>
+  <div id="form-remittances"></div><div class="tablewrap" id="tbl-remittances"></div></section>
+
+<section class="card" id="supplier-returns"><h2>مرتجعات قرب الانتهاء إلى المورد والإشعار الدائن</h2>
+  <p class="hint">قيمة المطالبة = الكمية × تكلفة الوحدة. والمرتجع لا يكتمل إلا بوصول الإشعار الدائن: الائتمان المعلق = الائتمان المتوقع − الائتمان المستلم، وتابعه مع المورد حتى يغلق. لا يغير هذا القسم كمية المخزون تلقائيا.</p>
+  <div id="form-supplierReturns"></div><div class="tablewrap" id="tbl-supplierReturns"></div></section>
+
 <section class="card" id="providers"><h2>مستحقات مقدمي الخدمة والمصروفات</h2>
   <p class="hint">لكل مقدم خدمة يمكنك تعديل: نسبة من صافي إيراد خدماته + مبلغ ثابت − خصومات. والمصروفات التشغيلية لكل فرع تدخل في قائمة أرباح الفرع.</p>
   <div id="form-providers"></div><div class="tablewrap" id="tbl-providers"></div>
@@ -252,13 +263,17 @@ input,select,textarea{background:#fff}
     <button type="button" class="ghost" data-report="owners">طباعة ملخص المسؤولين عن متابعة الرفض</button>
     <button type="button" class="ghost" data-report="providers">طباعة كشف مقدمي الخدمة</button>
     <button type="button" class="ghost" data-report="exceptions">طباعة فروق التحصيل</button>
+    <button type="button" class="ghost" data-report="remittances">طباعة تسويات شركات التأمين</button>
+    <button type="button" class="ghost" data-report="payeraging">طباعة أعمار المستحقات حسب شركة التأمين</button>
+    <button type="button" class="ghost" data-report="returns">طباعة مرتجعات الموردين</button>
   </div>
   <h2 style="margin-top:20px">متابعة المطالبات</h2><div class="tablewrap" id="tbl-followup"></div>
   <h2 style="margin-top:20px">ملخص المسؤولين عن متابعة الرفض</h2><div class="tablewrap" id="tbl-owners"></div>
   <h2 style="margin-top:20px">خطة الصرف بالأقرب انتهاء (FEFO) والكمية التي قد تنتهي قبل بيعها</h2><p class="hint">نفس الصنف يصرف من التشغيلة الأقرب انتهاء أولًا. المتوقع يحسب بعد أيام إيقاف البيع وأيام التشغيلات الأقدم، والإجراء المقترح يحتاج إلى اعتمادك وإلى مراجعة سياسة المورد.</p><div class="tablewrap" id="tbl-fefo"></div>
   <h2 style="margin-top:20px">قائمة صلاحية المخزون وإعادة الطلب</h2><div class="tablewrap" id="tbl-watchlist"></div>
   <h2 style="margin-top:20px">كشف مستحقات مقدمي الخدمة</h2><div class="tablewrap" id="tbl-statement"></div>
-  <h2 style="margin-top:20px">فروق مطابقة التحصيل اليومي</h2><div class="tablewrap" id="tbl-exceptions"></div></section>
+  <h2 style="margin-top:20px">فروق مطابقة التحصيل اليومي</h2><div class="tablewrap" id="tbl-exceptions"></div>
+  <h2 style="margin-top:20px">أعمار مستحقات التأمين حسب شركة التأمين</h2><p class="hint">المتبقي لكل شركة موزعا في فئات العمر حتى التاريخ المختار، وحصة ما فوق 90 يوما من متبقي الشركة.</p><div class="tablewrap" id="tbl-payeraging"></div></section>
 
 <section class="card" id="checks"><h2>فحوصات المطابقة (الفرق يجب أن يكون صفرًا)</h2>
   <p class="hint">كل فحص يجب أن يظهر 0.00. وإذا أدى أي تعديل إلى كسر مطابقة، مثل أن يختلف مبلغ التأمين المحصل يوميًا عن المبلغ المحصل في المطالبات، فسيظهر الفرق هنا فورًا.</p>
@@ -266,7 +281,7 @@ input,select,textarea{background:#fff}
 </main>
 
 <div id="printArea" aria-hidden="true"></div>
-<footer>MedLedger v3 — 27/12/2026 · من إعداد Ahmed Ezzat Ahmed (محاسب). يبدأ فارغًا لبياناتك الفعلية،
+<footer>MedLedger v4 — 30/12/2026 · من إعداد Ahmed Ezzat Ahmed (محاسب). يبدأ فارغًا لبياناتك الفعلية،
 والبيانات التجريبية (SAMPLE) الاختيارية هي وحدها الخيالية وموسومة بوضوح. بياناتك تحفظ في متصفحك فقط ولا ترسل إلى أي خادم، فاحفظ نسخة احتياطية (JSON) من وقت إلى آخر. مالية فقط: لا سجل طبي ولا تشخيص ولا بيانات مرضى، وليس نظامًا طبيًا ولا نظامًا محاسبيًا معتمدًا.</footer>
 </div>
 <script>
@@ -308,6 +323,28 @@ function inventoryCalc(i,asOf){var qty=num(i.qty),cost=num(i.unitCost),sale=num(
     daysToExpiry:daysToExpiry,status:status,reorder:reorder,
     coverDays:num(i.avgDaily)>0?r2(qty/num(i.avgDaily)):0,
     suggestedOrder:reorder?Math.max(Math.ceil(num(i.reorderLevel)*2-qty),0):0};}
+function remittanceCalc(r){var billed=num(r.billed),allowed=num(r.allowed),paid=num(r.paid),
+  patient=num(r.patientShare),denied=num(r.denied),pending=num(r.pending);
+  var contractual=r2(billed-allowed),allocated=r2(paid+patient+denied+pending);
+  return{billed:billed,allowed:allowed,paid:paid,patientShare:patient,denied:denied,pending:pending,
+    contractual:contractual,allocated:allocated,unallocated:r2(allowed-allocated),
+    paidPct:allowed?r2(paid/allowed*100):0};}
+function supplierReturnCalc(x){var claimed=r2(num(x.qty)*num(x.unitCost));
+  var expected=r2(num(x.expectedCredit)),received=r2(num(x.creditReceived));
+  return{claimed:claimed,expected:expected,received:received,
+    pendingCredit:r2(expected-received),creditGap:r2(claimed-expected),
+    receivedPct:expected?r2(received/expected*100):0};}
+function payerAging(state,asOf,branch){
+  var map={},order=["غير مستحق","1–30","31–60","61–90","أكثر من 90"];
+  (state.claims||[]).filter(function(c){return !branch||c.branch===branch;}).forEach(function(c){
+    var k=claimCalc(c,asOf);if(k.outstanding<=0)return;
+    var x=map[c.insurer]=map[c.insurer]||{insurer:c.insurer,count:0,total:0,buckets:{}};
+    order.forEach(function(b){if(x.buckets[b]===undefined)x.buckets[b]=0;});
+    x.count++;x.total=r2(x.total+k.outstanding);
+    x.buckets[k.bucket]=r2(x.buckets[k.bucket]+k.outstanding);});
+  return Object.keys(map).map(function(k){var x=map[k];
+    x.over90Pct=x.total?r2(x.buckets["أكثر من 90"]/x.total*100):0;return x;})
+   .sort(function(a,b){return b.total-a.total;});}
 function collectionTotal(c){return r2(num(c.cash)+num(c.card)+num(c.insurer));}
 function providerRevenue(state,p){return r2(state.services.filter(function(s){
   return s.provider===p.provider&&s.branch===p.branch;})
@@ -371,6 +408,18 @@ function totals(state,branch,asOf){
       .reduce(function(a,i){return a+inventoryCalc(i,asOf).value;},0)),
     fefoAtRiskValue:r2(fefoPlan(state,asOf,branch).reduce(function(a,x){return a+x.atRiskValue;},0)),
     rejectionOwners:rejectionOwnerSummary(state,asOf,branch),
+    remitBilled:r2((state.remittances||[]).filter(inB).reduce(function(a,r){return a+num(r.billed);},0)),
+    remitAllowed:r2((state.remittances||[]).filter(inB).reduce(function(a,r){return a+num(r.allowed);},0)),
+    remitContractual:r2((state.remittances||[]).filter(inB).reduce(function(a,r){return a+remittanceCalc(r).contractual;},0)),
+    remitPaid:r2((state.remittances||[]).filter(inB).reduce(function(a,r){return a+num(r.paid);},0)),
+    patientShare:r2((state.remittances||[]).filter(inB).reduce(function(a,r){return a+num(r.patientShare);},0)),
+    remitDenied:r2((state.remittances||[]).filter(inB).reduce(function(a,r){return a+num(r.denied);},0)),
+    remitPending:r2((state.remittances||[]).filter(inB).reduce(function(a,r){return a+num(r.pending);},0)),
+    remitUnallocated:r2((state.remittances||[]).filter(inB).reduce(function(a,r){return a+remittanceCalc(r).unallocated;},0)),
+    returnClaimed:r2((state.supplierReturns||[]).filter(inB).reduce(function(a,x){return a+supplierReturnCalc(x).claimed;},0)),
+    returnExpected:r2((state.supplierReturns||[]).filter(inB).reduce(function(a,x){return a+num(x.expectedCredit);},0)),
+    returnReceived:r2((state.supplierReturns||[]).filter(inB).reduce(function(a,x){return a+num(x.creditReceived);},0)),
+    returnPendingCredit:r2((state.supplierReturns||[]).filter(inB).reduce(function(a,x){return a+supplierReturnCalc(x).pendingCredit;},0)),
     exceptionTotal:r2(collectionExceptions(state,branch).reduce(function(a,x){return a+x.totalDiff;},0)),
     revenue:r2(plSel.reduce(function(a,p){return a+p.revenue;},0)),
     profit:r2(plSel.reduce(function(a,p){return a+p.profit;},0)),
@@ -396,16 +445,28 @@ function checks(state,asOf){var t=totals(state,"",asOf);var out=[];
   var excByChannel=exc.reduce(function(a,x){return a+x.cashDiff+x.cardDiff+x.insurerDiff;},0);
   add("فروق طرق التحصيل − مجموع فروق المطابقة",excByChannel-t.exceptionTotal,"مطابقة المبلغ المسجل بالمبلغ المعدود فعليًا");
   var fefoAll=fefoPlan(state,asOf,"");var fefoDiff=fefoAll.reduce(function(a,x){return a+x.atRiskValue+x.expectedValue-x.calc.value;},0);
+  add("تسويات التأمين: المقدم − التعاقدية − المدفوع − حصة المريض − المرفوض − المعلق − غير الموزع",
+    t.remitBilled-t.remitContractual-t.remitPaid-t.patientShare-t.remitDenied-t.remitPending-t.remitUnallocated,
+    "تفكيك كل سطر تسوية كاملا");
+  add("تسويات التأمين: المعترف به − المدفوع − حصة المريض − المرفوض − المعلق − غير الموزع",
+    t.remitAllowed-t.remitPaid-t.patientShare-t.remitDenied-t.remitPending-t.remitUnallocated,
+    "توزيع المبلغ المعترف به كاملا");
+  var payerSum=payerAging(state,asOf,"").reduce(function(a,x){return a+x.total;},0);
+  add("مجموع أعمار المستحقات حسب شركة التأمين − مستحقات التأمين المتبقية",payerSum-t.claimsOutstanding,
+    "جدول الشركات يغطي المتبقي كله");
+  add("مرتجعات الموردين: الائتمان المستلم + الائتمان المعلق − الائتمان المتوقع",
+    t.returnReceived+t.returnPendingCredit-t.returnExpected,"متابعة الإشعار الدائن حتى الإغلاق");
   add("قيمة الكمية التي قد تنتهي قبل بيعها + قيمة الكمية المتوقع بيعها قبل الانتهاء − قيمة التشغيلات المعروضة",fefoDiff,"معادلة خطة الصرف بالأقرب انتهاء");
   return out;}
 var CSV_COLS=["entity","id","code","branch","name","category","provider","insurer","date","dueDate","expiry",
   "qty","price","discountPct","unitCost","salePrice","reorderLevel","avgDaily","amount","approved",
   "collected","status","rejectionReason","followUpDate","batch","cash","card","countedCash","countedCard",
-  "countedInsurer","owner","denialCategory","appealDeadline","nextAction","supplier","location","receivedDate","stopSaleDays","returnCutoffDays","payoutPct","fixed","deductions","paid","pharmacySales","cogsPct"];
-var ENTITIES=["branches","services","claims","inventory","collections","providers","expenses"];
+  "countedInsurer","owner","denialCategory","appealDeadline","nextAction","supplier","location","receivedDate","stopSaleDays","returnCutoffDays","payoutPct","fixed","deductions","paid","pharmacySales","cogsPct",
+  "claimCode","remitDate","billed","allowed","patientShare","denied","pending","returnDate","expectedCredit","creditReceived","creditNoteRef"];
+var ENTITIES=["branches","services","claims","remittances","inventory","supplierReturns","collections","providers","expenses"];
 function csvEscape(v){v=v===undefined||v===null?"":String(v);
   return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
-var DATE_COLS={date:1,dueDate:1,expiry:1,followUpDate:1,appealDeadline:1,receivedDate:1};
+var DATE_COLS={date:1,dueDate:1,expiry:1,followUpDate:1,appealDeadline:1,receivedDate:1,remitDate:1,returnDate:1};
 function toCSV(state){var lines=[CSV_COLS.join(",")];
   ENTITIES.forEach(function(e){(state[e]||[]).forEach(function(row){
     lines.push(CSV_COLS.map(function(c){return csvEscape(c==="entity"?e:DATE_COLS[c]?fmtDate(row[c]):row[c]);}).join(","));});});
@@ -429,8 +490,9 @@ function parseCSV(text){var rows=[],row=[],cur="",q=false,i,ch;
   if(head.indexOf("entity")<0)throw new Error("عمود نوع البيانات (entity) مفقود من الصف الأول.");
   var numeric={qty:1,price:1,discountPct:1,unitCost:1,salePrice:1,reorderLevel:1,avgDaily:1,
     amount:1,approved:1,collected:1,stopSaleDays:1,returnCutoffDays:1,cash:1,card:1,countedCash:1,countedCard:1,countedInsurer:1,
-    payoutPct:1,fixed:1,deductions:1,paid:1,pharmacySales:1,cogsPct:1};
-  var state={branches:[],services:[],claims:[],inventory:[],collections:[],providers:[],expenses:[]};
+    payoutPct:1,fixed:1,deductions:1,paid:1,pharmacySales:1,cogsPct:1,
+    billed:1,allowed:1,patientShare:1,denied:1,pending:1,expectedCredit:1,creditReceived:1};
+  var state={branches:[],services:[],claims:[],remittances:[],inventory:[],supplierReturns:[],collections:[],providers:[],expenses:[]};
   rows.slice(1).forEach(function(r){var obj={};head.forEach(function(h,idx){obj[h]=r[idx]===undefined?"":r[idx];});
     var e=obj.entity;if(ENTITIES.indexOf(e)<0)return;delete obj.entity;
     Object.keys(obj).forEach(function(k){if(obj[k]===""){delete obj[k];return;}if(DATE_COLS[k])obj[k]=parseDateLoose(obj[k]);else if(numeric[k]||(e==="collections"&&k==="insurer")){var nv=parseNumLoose(obj[k]);obj[k]=nv===null?num(obj[k]):nv;}});
@@ -491,6 +553,18 @@ function seedState(today){
     {id:"I12",branch:B3,name:"منتج عناية ب SAMPLE",category:"عناية",qty:480,unitCost:38,salePrice:60,expiry:d(400),reorderLevel:160,avgDaily:16},
     {id:"I13",code:"I13",batch:"LOT-B2 SAMPLE",branch:B1,name:"صنف صيدلي ب SAMPLE",category:"أدوية",qty:150,unitCost:210,salePrice:290,expiry:d(88),reorderLevel:60,avgDaily:5,supplier:"مورد صيدلي أ SAMPLE",location:"رف أ2 SAMPLE",receivedDate:d(-20),stopSaleDays:7,returnCutoffDays:45},
     {id:"I14",branch:B2,name:"صنف صيدلي ي SAMPLE",category:"أدوية",qty:88,unitCost:150,salePrice:210,expiry:d(28),reorderLevel:50,avgDaily:3.2}],
+  remittances:[
+    {id:"RM1",code:"RMT-1001",branch:B1,insurer:A,claimCode:"C1",remitDate:d(-66),billed:48000,allowed:45600,paid:42000,patientShare:3600,denied:0,pending:0},
+    {id:"RM2",code:"RMT-1002",branch:B1,insurer:A,claimCode:"CLM-1002",remitDate:d(-40),billed:62000,allowed:58900,paid:30000,patientShare:5900,denied:3000,pending:20000},
+    {id:"RM3",code:"RMT-1003",branch:B2,insurer:C,claimCode:"C5",remitDate:d(-14),billed:29750,allowed:26775,paid:12000,patientShare:2675,denied:2100,pending:10000},
+    {id:"RM4",code:"RMT-1004",branch:B3,insurer:Bb,claimCode:"C8",remitDate:d(-88),billed:33800,allowed:30420,paid:10000,patientShare:3042,denied:0,pending:17378},
+    {id:"RM5",code:"RMT-1005",branch:B1,insurer:C,claimCode:"C10",remitDate:d(-55),billed:27400,allowed:21920,paid:0,patientShare:2192,denied:19728,pending:0},
+    {id:"RM6",code:"RMT-1006",branch:B1,insurer:A,claimCode:"C12",remitDate:d(-8),billed:44900,allowed:42655,paid:20000,patientShare:4265,denied:0,pending:18390}],
+  supplierReturns:[
+    {id:"SR1",code:"RET-1001",branch:B1,supplier:"مورد صيدلي أ SAMPLE",name:"صنف صيدلي ب SAMPLE",batch:"LOT-B1 SAMPLE",expiry:d(24),returnDate:d(-3),qty:20,unitCost:240,expectedCredit:4320,creditReceived:0,status:"قيد الإرسال",creditNoteRef:"",followUpDate:d(7)},
+    {id:"SR2",code:"RET-1002",branch:B2,supplier:"مورد صيدلي ب SAMPLE",name:"صنف صيدلي هـ SAMPLE",batch:"LOT-H SAMPLE",expiry:d(15),returnDate:d(-20),qty:30,unitCost:180,expectedCredit:4860,creditReceived:4860,status:"إشعار دائن مستلم",creditNoteRef:"CN-100 SAMPLE",followUpDate:d(-5)},
+    {id:"SR3",code:"RET-1003",branch:B3,supplier:"مورد صيدلي ج SAMPLE",name:"مستلزم طبي ب SAMPLE",batch:"LOT-M SAMPLE",expiry:d(-12),returnDate:d(-9),qty:10,unitCost:540,expectedCredit:2700,creditReceived:1200,status:"قبول جزئي",creditNoteRef:"CN-101 SAMPLE",followUpDate:d(4)},
+    {id:"SR4",code:"RET-1004",branch:B1,supplier:"مورد صيدلي أ SAMPLE",name:"صنف صيدلي ج SAMPLE",batch:"LOT-C SAMPLE",expiry:d(68),returnDate:d(-1),qty:8,unitCost:610,expectedCredit:4392,creditReceived:0,status:"بانتظار قبول المورد",creditNoteRef:"",followUpDate:d(10)}],
   collections:[
     {id:"D1",branch:B1,date:d(-13),cash:28400,card:21300,insurer:26000},
     {id:"D2",branch:B1,date:d(-10),cash:26100,card:19800,insurer:22000},
@@ -534,7 +608,7 @@ function seedState(today){
 
 /* ===== v2 real-use: validation, import, backup, reports (pure) ===== */
 var CLAIM_STATUSES=["مقدمة","قيد المراجعة","معتمدة","محصلة جزئيًا","محصلة","مرفوضة","مستأنفة"];
-function emptyState(){return{version:3,mode:"empty",branches:[],services:[],claims:[],inventory:[],
+function emptyState(){return{version:4,mode:"empty",branches:[],services:[],claims:[],remittances:[],inventory:[],supplierReturns:[],
   collections:[],providers:[],expenses:[],lockedMonths:[]};}
 function normalizeState(saved){
   if(!saved||!Array.isArray(saved.branches))return null;
@@ -548,6 +622,12 @@ function normalizeState(saved){
   st.inventory.forEach(function(i){if(!i.code)i.code=i.id||"";
     if(i.batch===undefined)i.batch="";["supplier","location","receivedDate"].forEach(function(k){if(i[k]===undefined)i[k]="";});if(i.stopSaleDays===undefined)i.stopSaleDays=30;if(i.returnCutoffDays===undefined)i.returnCutoffDays=90;});
   st.providers.forEach(function(p){if(p.paid===undefined)p.paid=0;});
+  st.remittances.forEach(function(r){if(!r.code)r.code=r.id||"";
+    ["claimCode"].forEach(function(k){if(r[k]===undefined)r[k]="";});
+    ["billed","allowed","paid","patientShare","denied","pending"].forEach(function(k){if(r[k]===undefined)r[k]=0;});});
+  st.supplierReturns.forEach(function(x){if(!x.code)x.code=x.id||"";
+    ["batch","creditNoteRef","followUpDate"].forEach(function(k){if(x[k]===undefined)x[k]="";});
+    if(x.creditReceived===undefined)x.creditReceived=0;});
   st.lockedMonths=Array.isArray(saved.lockedMonths)?
     saved.lockedMonths.filter(function(m){return /^\d{4}-(0[1-9]|1[0-2])$/.test(m);}):[];
   var hasData=ENTITIES.some(function(e){return st[e].length;});
@@ -612,6 +692,35 @@ function validateInventory(i,inventory,selfId){var e=[];
   if(i.stopSaleDays!==undefined&&i.stopSaleDays!==""&&!(Number(i.stopSaleDays)>=0&&Number(i.stopSaleDays)<=365))e.push("أيام إيقاف البيع يجب أن تكون بين 0 و365");
   if(i.returnCutoffDays!==undefined&&i.returnCutoffDays!==""&&!(Number(i.returnCutoffDays)>=0&&Number(i.returnCutoffDays)<=730))e.push("آخر موعد للإرجاع إلى المورد يجب أن يكون بين 0 و730 يومًا قبل الانتهاء");
   return e;}
+var RETURN_STATUSES=["بانتظار قبول المورد","قيد الإرسال","قبول جزئي","رفض المورد","إشعار دائن مستلم"];
+function validateRemittance(r,remittances,selfId){var e=[];
+  reqText(e,r.code,"رقم مرجع التسوية");dupCode(e,remittances||[],r.code,selfId,"رقم مرجع التسوية");
+  reqText(e,r.insurer,"شركة التأمين");reqText(e,r.branch,"الفرع");
+  if(!isValidDateStr(r.remitDate))e.push("تاريخ التسوية غير صحيح، اكتبه بصيغة يوم/شهر/سنة");
+  nonNeg(e,r.billed,"المبلغ المقدم");nonNeg(e,r.allowed,"المبلغ المعترف به");
+  nonNeg(e,r.paid,"المدفوع من الشركة");nonNeg(e,r.patientShare,"حصة المريض المالية");
+  nonNeg(e,r.denied,"المرفوض");nonNeg(e,r.pending,"المعلق");
+  if(Number(r.allowed)>Number(r.billed))e.push("المبلغ المعترف به لا يتجاوز المبلغ المقدم");
+  var parts=Number(r.paid)+Number(r.patientShare)+Number(r.denied)+Number(r.pending);
+  if(parts>Number(r.allowed)+0.005)
+    e.push("مجموع المدفوع وحصة المريض والمرفوض والمعلق لا يتجاوز المبلغ المعترف به");
+  return e;}
+function validateSupplierReturn(x,supplierReturns,selfId){var e=[];
+  reqText(e,x.code,"رقم المرتجع");dupCode(e,supplierReturns||[],x.code,selfId,"رقم المرتجع");
+  reqText(e,x.supplier,"المورد");reqText(e,x.name,"الصنف");reqText(e,x.branch,"الفرع");
+  if(!isValidDateStr(x.expiry))e.push("تاريخ انتهاء الصلاحية غير صحيح، اكتبه بصيغة يوم/شهر/سنة");
+  if(!isValidDateStr(x.returnDate))e.push("تاريخ إرسال المرتجع غير صحيح، اكتبه بصيغة يوم/شهر/سنة");
+  if(x.followUpDate&&!isValidDateStr(x.followUpDate))e.push("تاريخ المتابعة غير صحيح، اكتبه بصيغة يوم/شهر/سنة");
+  nonNeg(e,x.qty,"الكمية المرتجعة");nonNeg(e,x.unitCost,"تكلفة الوحدة");
+  nonNeg(e,x.expectedCredit,"الائتمان المتوقع");nonNeg(e,x.creditReceived||0,"الائتمان المستلم");
+  if(Number(x.creditReceived||0)>Number(x.expectedCredit))
+    e.push("الائتمان المستلم لا يتجاوز الائتمان المتوقع");
+  if(RETURN_STATUSES.indexOf(x.status)<0)e.push("حالة المرتجع غير معروفة، اختر حالة من القائمة");
+  if(Number(x.creditReceived||0)>0&&!String(x.creditNoteRef||"").trim())
+    e.push("اكتب مرجع الإشعار الدائن عند تسجيل ائتمان مستلم");
+  if(x.status==="إشعار دائن مستلم"&&!(Number(x.creditReceived||0)>0))
+    e.push("حالة إشعار دائن مستلم تحتاج ائتمانا مستلما أكبر من صفر ومرجع الإشعار");
+  return e;}
 function validateCollection(c,collections,selfId,lockedMonths){var e=[];
   reqText(e,c.branch,"الفرع");
   if(!isValidDateStr(c.date))e.push("تاريخ التحصيل غير صحيح، اكتبه بصيغة يوم/شهر/سنة");
@@ -639,6 +748,8 @@ function validateEntity(state,entity,obj,selfId){
   if(entity==="collections")return validateCollection(obj,state.collections,selfId,state.lockedMonths);
   if(entity==="providers")return validateProvider(state,obj,state.providers,selfId);
   if(entity==="expenses")return validateExpense(obj);
+  if(entity==="remittances")return validateRemittance(obj,state.remittances,selfId);
+  if(entity==="supplierReturns")return validateSupplierReturn(obj,state.supplierReturns,selfId);
   return ["نوع البيانات غير معروف"];}
 function claimFollowUpList(state,asOf,branch){
   return (state.claims||[]).filter(function(c){return !branch||c.branch===branch;})
@@ -787,7 +898,19 @@ var HEADER_MAP={entity:"entity",type:"entity",النوع:"entity",الكيان:"
   التأمينالمعدودفعليا:"countedInsurer",
   النسبةمنصافيالإيراد:"payoutPct",نسبةمقدمالخدمة:"payoutPct",payoutpercent:"payoutPct",
   الخصومات:"deductions",المدفوعفعليا:"paid",paidamount:"paid",
-  نسبةتكلفةالصيدلية:"cogsPct",pharmacycostpct:"cogsPct"};
+  نسبةتكلفةالصيدلية:"cogsPct",pharmacycostpct:"cogsPct",
+  claimcode:"claimCode",رقمالمطالبةالمرتبطة:"claimCode",relatedclaim:"claimCode",
+  remitdate:"remitDate",تاريخالتسوية:"remitDate",remittancedate:"remitDate",
+  billed:"billed",billedamount:"billed",المبلغالمقدمفيالتسوية:"billed",
+  allowed:"allowed",allowedamount:"allowed",المبلغالمعترفبه:"allowed",المعترفبه:"allowed",
+  patientshare:"patientShare",patientresponsibility:"patientShare",حصةالمريض:"patientShare",
+  حصةالمريضالمالية:"patientShare",رصيدالمريضبعدالتأمين:"patientShare",
+  denied:"denied",deniedamount:"denied",المرفوض:"denied",المرفوضفيالتسوية:"denied",المبلغالمرفوض:"denied",رقممرجعالتسوية:"code",
+  pending:"pending",pendingamount:"pending",المعلق:"pending",المبلغالمعلق:"pending",
+  returndate:"returnDate",تاريخالإرسال:"returnDate",تاريخإرسالالمرتجع:"returnDate",
+  expectedcredit:"expectedCredit",الائتمانالمتوقع:"expectedCredit",
+  creditreceived:"creditReceived",الائتمانالمستلم:"creditReceived",
+  creditnoteref:"creditNoteRef",مرجعالإشعارالدائن:"creditNoteRef",رقمالإشعارالدائن:"creditNoteRef"};
 function normalizeHeader(h){return arDigits(String(h===null||h===undefined?"":h))
   .replace(/^\uFEFF/,"").trim().toLowerCase()
   .replace(/[\u064B-\u0652\u0640]/g,"").replace(/[إأآ]/g,"ا").replace(/ة/g,"ه")
@@ -818,13 +941,19 @@ var ENTITY_ALIASES={branches:"branches",branch:"branches",فروع:"branches",ف
   inventory:"inventory",stock:"inventory",مخزون:"inventory",أصناف:"inventory",
   collections:"collections",collection:"collections",تحصيلات:"collections",تحصيل:"collections",
   providers:"providers",provider:"providers",مقدمون:"providers",مقدمين:"providers",
-  expenses:"expenses",expense:"expenses",مصروفات:"expenses",مصروف:"expenses"};
+  expenses:"expenses",expense:"expenses",مصروفات:"expenses",مصروف:"expenses",
+  remittances:"remittances",remittance:"remittances",تسويات:"remittances",تسوية:"remittances",
+  supplierreturns:"supplierReturns",supplierreturn:"supplierReturns",returns:"supplierReturns",
+  مرتجعات:"supplierReturns",مرتجع:"supplierReturns",مرتجعاتالموردين:"supplierReturns"};
 (function(){var m={};Object.keys(ENTITY_ALIASES).forEach(function(k){m[normalizeHeader(k)]=ENTITY_ALIASES[k];});ENTITY_ALIASES=m;})();
-var ENTITY_AR={branches:"الفروع",services:"الخدمات",claims:"مطالبات التأمين",inventory:"مخزون الصيدلية",collections:"التحصيلات اليومية",providers:"مقدمو الخدمة",expenses:"المصروفات"};
+var ENTITY_AR={branches:"الفروع",services:"الخدمات",claims:"مطالبات التأمين",remittances:"تسويات شركات التأمين",inventory:"مخزون الصيدلية",supplierReturns:"مرتجعات الموردين",collections:"التحصيلات اليومية",providers:"مقدمو الخدمة",expenses:"المصروفات"};
 var NUM_FIELDS={qty:1,price:1,discountPct:1,unitCost:1,salePrice:1,reorderLevel:1,avgDaily:1,
   amount:1,approved:1,collected:1,stopSaleDays:1,returnCutoffDays:1,cash:1,card:1,countedCash:1,countedCard:1,countedInsurer:1,
-  payoutPct:1,fixed:1,deductions:1,paid:1,pharmacySales:1,cogsPct:1};
+  payoutPct:1,fixed:1,deductions:1,paid:1,pharmacySales:1,cogsPct:1,
+  billed:1,allowed:1,patientShare:1,denied:1,pending:1,expectedCredit:1,creditReceived:1};
 function detectEntity(map){
+  if(map.allowed!==undefined&&(map.billed!==undefined||map.amount!==undefined||map.patientShare!==undefined))return "remittances";
+  if(map.expectedCredit!==undefined||map.creditReceived!==undefined)return "supplierReturns";
   if(map.insurer!==undefined&&(map.approved!==undefined||map.collected!==undefined))return "claims";
   if(map.expiry!==undefined&&map.qty!==undefined)return "inventory";
   if(map.cash!==undefined&&map.card!==undefined)return "collections";
@@ -834,7 +963,7 @@ function detectEntity(map){
   if(map.amount!==undefined&&map.category!==undefined)return "expenses";
   return null;}
 function importSheets(sheets,lockedMonths){
-  var out={branches:[],services:[],claims:[],inventory:[],collections:[],providers:[],
+  var out={branches:[],services:[],claims:[],remittances:[],inventory:[],supplierReturns:[],collections:[],providers:[],
     expenses:[],errors:[],warnings:[],found:{}};
   var prepared=(sheets||[]).map(function(rows,si){
     if(!rows||!rows.length)return null;
@@ -871,6 +1000,7 @@ function importSheets(sheets,lockedMonths){
         else obj[k]=String(v===null||v===undefined?"":v).trim();});
       if(badDates.length){out.errors.push("ورقة "+(si+1)+" صف "+rowNo+" ("+ENTITY_AR[entity]+"): تاريخ غير مفهوم: «"+badDates[0]+"». اكتب التاريخ هكذا: يوم/شهر/سنة، مثال 29/12/2026.");continue;}
       if(entity==="branches"&&!obj.name)obj.name=String(get(row,"branch")||"").trim();
+      if(entity==="remittances"&&obj.billed===undefined&&obj.amount!==undefined)obj.billed=obj.amount;
       if(!obj.code)obj.code=obj.id;
       var REQUIRED_NUM={branches:["pharmacySales","cogsPct"],
         services:["qty","price","unitCost"],
@@ -878,13 +1008,16 @@ function importSheets(sheets,lockedMonths){
         inventory:["qty","unitCost","salePrice","reorderLevel","avgDaily"],
         collections:["cash","card","insurer"],
         providers:["payoutPct","fixed","deductions"],
-        expenses:["amount"]};
+        expenses:["amount"],
+        remittances:["billed","allowed","paid","patientShare","denied","pending"],
+        supplierReturns:["qty","unitCost","expectedCredit"]};
       var missingNum=(REQUIRED_NUM[entity]||[]).some(function(k){return obj[k]===null||obj[k]===undefined;});
       Object.keys(obj).forEach(function(k){if(NUM_FIELDS[k]&&obj[k]===null&&
-        ["countedCash","countedCard","countedInsurer","paid","discountPct"].indexOf(k)<0)delete obj[k];});
+        ["countedCash","countedCard","countedInsurer","paid","discountPct","creditReceived"].indexOf(k)<0)delete obj[k];});
       ["countedCash","countedCard","countedInsurer"].forEach(function(k){
         if(obj[k]===null)delete obj[k];});
       if(obj.paid===null)obj.paid=0;
+      if(obj.creditReceived===null)obj.creditReceived=0;
       if(obj.discountPct===null)obj.discountPct=0;
       if(missingNum){out.errors.push("ورقة "+(si+1)+" صف "+rowNo+
         " ("+ENTITY_AR[entity]+"): توجد قيمة رقمية مطلوبة فارغة أو مكتوبة بصيغة غير مفهومة. راجع الأرقام في هذا الصف.");continue;}
@@ -895,7 +1028,7 @@ function importSheets(sheets,lockedMonths){
       else{out[entity].push(obj);out.found[entity]=true;}
     }});
   return out;}
-function makeBackup(state){var b={app:"clinic-pharmacy-finance",version:3,
+function makeBackup(state){var b={app:"clinic-pharmacy-finance",version:4,
   exportedAt:new Date().toISOString(),mode:state.mode||"real",lockedMonths:state.lockedMonths||[]};
   ENTITIES.forEach(function(e){b[e]=state[e]||[];});return b;}
 function validateBackup(data){
@@ -937,6 +1070,12 @@ function buildExcelXml(state,asOf){
      ["إجمالي التحصيلات",t.collectionsTotal],["فروق مطابقة التحصيل",t.exceptionTotal],
      ["مستحقات مقدمي الخدمة",t.payouts],["المدفوع لمقدمي الخدمة",t.providerPaid],
      ["الرصيد المتبقي لمقدمي الخدمة",t.providerBalance],["ربح التشغيل",t.profit],
+     ["تسويات التأمين: المقدم",t.remitBilled],["تسويات التأمين: المعترف به",t.remitAllowed],
+     ["التسوية التعاقدية",t.remitContractual],["المدفوع من شركات التأمين في التسويات",t.remitPaid],
+     ["حصة المريض المالية بعد التأمين",t.patientShare],["المرفوض في التسويات",t.remitDenied],
+     ["المعلق في التسويات",t.remitPending],["غير الموزع في التسويات",t.remitUnallocated],
+     ["مرتجعات الموردين: قيمة المطالبة",t.returnClaimed],["الائتمان المتوقع",t.returnExpected],
+     ["الائتمان المستلم",t.returnReceived],["الائتمان المعلق",t.returnPendingCredit],
      ["شهور تحصيل مقفلة",(state.lockedMonths||[]).map(fmtMonth).join("، ")]]},
    {name:"الخدمات",headers:["الكود","الفرع","الخدمة","الفئة","مقدم الخدمة","العدد","السعر","الخصم٪","الصافي","الهامش"],
      rows:state.services.map(function(s){var k=serviceCalc(s);
@@ -973,6 +1112,20 @@ function buildExcelXml(state,asOf){
        "مصروفات","الإيراد","ربح التشغيل","الهامش٪"],
      rows:t.pls.map(function(p){return[p.branch,p.serviceNet,p.pharmacySales,p.pharmacyGP,
        p.payouts,p.expenses,p.revenue,p.profit,p.marginPct];})},
+   {name:"تسويات شركات التأمين",headers:["مرجع التسوية","الفرع","شركة التأمين","رقم المطالبة","تاريخ التسوية",
+       "المبلغ المقدم","المبلغ المعترف به","التسوية التعاقدية","المدفوع","حصة المريض المالية","المرفوض","المعلق","غير الموزع"],
+     rows:(state.remittances||[]).map(function(r){var k=remittanceCalc(r);
+       return[r.code||r.id,r.branch,r.insurer,r.claimCode||"",r.remitDate,k.billed,k.allowed,
+         k.contractual,k.paid,k.patientShare,k.denied,k.pending,k.unallocated];})},
+   {name:"أعمار المستحقات حسب الشركة",headers:["شركة التأمين","عدد المطالبات","غير مستحق","1–30","31–60","61–90","أكثر من 90","المتبقي","حصة ما فوق 90 يوما ٪"],
+     rows:payerAging(state,asOf,"").map(function(x){
+       return[x.insurer,x.count,x.buckets["غير مستحق"],x.buckets["1–30"],x.buckets["31–60"],
+         x.buckets["61–90"],x.buckets["أكثر من 90"],x.total,x.over90Pct];})},
+   {name:"مرتجعات الموردين",headers:["رقم المرتجع","الفرع","المورد","الصنف","التشغيلة","تاريخ الانتهاء","تاريخ الإرسال",
+       "الكمية","تكلفة الوحدة","قيمة المطالبة","الائتمان المتوقع","الائتمان المستلم","الائتمان المعلق","الحالة","مرجع الإشعار الدائن","تاريخ المتابعة"],
+     rows:(state.supplierReturns||[]).map(function(x){var k=supplierReturnCalc(x);
+       return[x.code||x.id,x.branch,x.supplier,x.name,x.batch||"",x.expiry,x.returnDate,num(x.qty),
+         num(x.unitCost),k.claimed,k.expected,k.received,k.pendingCredit,x.status,x.creditNoteRef||"",x.followUpDate||""];})},
    {name:"فحوصات المطابقة",headers:["الفحص","الفرق","الحالة"],
      rows:checks(state,asOf).map(function(c){return[c.name,c.amount,c.pass?"مطابق":"يوجد فرق"];})},
    {name:"بيانات للاستيراد",headers:CSV_COLS.slice(),
@@ -1053,6 +1206,18 @@ var FIELDS={
  providers:[["provider","مقدم الخدمة","text"],["branch","الفرع","branch"],["payoutPct","النسبة من صافي الإيراد ٪","number"],
    ["fixed","مبلغ ثابت (ج)","number"],["deductions","خصومات (ج)","number"],["paid","المدفوع فعليًا (ج)","number"]],
  expenses:[["branch","الفرع","branch"],["category","بند المصروف","text"],["amount","المبلغ (ج)","number"]],
+ remittances:[["code","رقم مرجع التسوية","text"],["insurer","شركة التأمين","text"],["branch","الفرع","branch"],
+   ["claimCode","رقم المطالبة المرتبطة","text?"],["remitDate","تاريخ التسوية","date"],
+   ["billed","المبلغ المقدم (ج)","number"],["allowed","المبلغ المعترف به (ج)","number"],
+   ["paid","المدفوع من الشركة (ج)","number"],["patientShare","حصة المريض المالية (ج)","number"],
+   ["denied","المرفوض (ج)","number"],["pending","المعلق (ج)","number"]],
+ supplierReturns:[["code","رقم المرتجع","text"],["supplier","المورد","text"],["branch","الفرع","branch"],
+   ["name","الصنف","text"],["batch","التشغيلة","text?"],["expiry","تاريخ انتهاء الصلاحية","date"],
+   ["returnDate","تاريخ إرسال المرتجع","date"],["qty","الكمية المرتجعة","number"],
+   ["unitCost","تكلفة الوحدة (ج)","number"],["expectedCredit","الائتمان المتوقع (ج)","number"],
+   ["creditReceived","الائتمان المستلم (ج)","number"],
+   ["status","الحالة","select:بانتظار قبول المورد|قيد الإرسال|قبول جزئي|رفض المورد|إشعار دائن مستلم"],
+   ["creditNoteRef","مرجع الإشعار الدائن","text?"],["followUpDate","تاريخ المتابعة","date?"]],
  branches:[["name","اسم الفرع","text"],["pharmacySales","مبيعات الصيدلية (ج)","number"],["cogsPct","تكلفة مبيعات الصيدلية ٪","number"]]};
 function fieldInput(entity,f,val){
   var key=f[0],label=f[1],type=f[2],id="in-"+entity+"-"+key;
@@ -1070,7 +1235,9 @@ function fieldInput(entity,f,val){
 function renderForm(entity){
   var row=editing[entity]?state[entity].filter(function(r){return r.id===editing[entity];})[0]:null;
   var defaults={date:todayISO,dueDate:todayISO,expiry:addDaysISO(todayISO,180),qty:1,discountPct:0,
-    approved:0,collected:0,cash:0,card:0,insurer:0,fixed:0,deductions:0,paid:0};
+    approved:0,collected:0,cash:0,card:0,insurer:0,fixed:0,deductions:0,paid:0,
+    remitDate:todayISO,returnDate:todayISO,billed:0,allowed:0,patientShare:0,denied:0,pending:0,
+    expectedCredit:0,creditReceived:0};
   $("form-"+entity).innerHTML='<form class="crud" data-entity="'+entity+'">'+
     FIELDS[entity].map(function(f){return fieldInput(entity,f,row?row[f[0]]:defaults[f[0]]);}).join("")+
     '<div class="actions"><button type="submit" class="gold">'+(row?"حفظ التعديل":"إضافة")+"</button>"+
@@ -1112,6 +1279,8 @@ function render(){
     ["أصناف تحتاج إلى إعادة طلب",t.reorderCount,"صنف وصل إلى حد إعادة الطلب أو نزل عنه",true],
     ["إجمالي التحصيلات اليومية",t.collectionsTotal,"نقدي "+fmt0(t.cash)+" · بطاقة "+fmt0(t.card)+" · تأمين "+fmt0(t.insurerCollected)],
     ["مستحقات مقدمي الخدمة",t.payouts,"المدفوع "+fmt(t.providerPaid)+" · المتبقي "+fmt(t.providerBalance)],
+    ["حصة المريض المالية بعد التأمين",t.patientShare,"من تسويات شركات التأمين، دون أي بيانات شخصية"],
+    ["الائتمان المعلق لدى الموردين",t.returnPendingCredit,"متوقع "+fmt(t.returnExpected)+" · مستلم "+fmt(t.returnReceived)],
     ["ربح التشغيل",t.profit,"إيراد الفترة: "+fmt(t.revenue)]];
   $("kpis").innerHTML=kpis.map(function(k){return '<div class="kpi"><div class="t">'+esc(k[0])+
     '</div><div class="v">'+(k[3]?fmt0(k[1]):fmt(k[1]))+'</div><div class="n">'+esc(k[2])+"</div></div>";}).join("");
@@ -1127,7 +1296,7 @@ function render(){
     {label:"خلال 30 يومًا",value:expVal("d30"),cls:"red"},
     {label:"خلال 60 يومًا",value:expVal("d60")},
     {label:"خلال 90 يومًا",value:expVal("d90")},{label:"سليمة",value:expVal("ok"),cls:"blue"}]);
-  renderAlerts(f,t);renderServices(f);renderClaims(f);renderInventory(f);
+  renderAlerts(f,t);renderServices(f);renderClaims(f);renderRemittances(f);renderSupplierReturns(f);renderInventory(f);
   renderCollections(f);renderProviders(f);renderExpenses(f);renderPL(f);renderChecks(f);
   renderReports(f);
   Object.keys(FIELDS).forEach(renderForm);
@@ -1142,6 +1311,13 @@ function renderAlerts(f,t){
     var k=inventoryCalc(i,f.asOf);
     if(k.status==="expired")out.push(["bad","صنف منتهي الصلاحية: "+i.name+" — قيمة تكلفة "+fmt(k.value)+" جنيه تحتاج إلى قرار إعدام أو إرجاع يثبت في الحسابات."]);
     else if(k.reorder)out.push(["warn","يحتاج إعادة طلب: "+i.name+" كميته الحالية "+fmt0(i.qty)+" وحد إعادة الطلب "+fmt0(i.reorderLevel)+" ، والكمية المقترحة للطلب "+fmt0(k.suggestedOrder)+"."]);});
+  (state.remittances||[]).filter(function(r){return match(r,f,["insurer","branch","code"]);}).forEach(function(r){
+    var k=remittanceCalc(r);
+    if(Math.abs(k.unallocated)>=0.005)out.push(["warn","تسوية "+(r.code||r.id)+" ("+r.insurer+") فيها مبلغ غير موزع "+fmt(k.unallocated)+" ج يحتاج مراجعة مع الشركة."]);});
+  (state.supplierReturns||[]).filter(function(x){return match(x,f,["supplier","name","branch"]);}).forEach(function(x){
+    var k=supplierReturnCalc(x);
+    if(k.pendingCredit>0&&x.followUpDate&&x.followUpDate<=f.asOf)
+      out.push(["warn","مرتجع "+(x.code||x.id)+" لدى "+x.supplier+" ائتمانه المعلق "+fmt(k.pendingCredit)+" ج وحان موعد متابعته."]);});
   t.pls.forEach(function(p){if(p.profit<0)out.push(["bad","فرع خاسر: "+p.branch+" بخسارة تشغيل "+fmt(p.profit)+" ج."]);});
   if(!out.length)out.push(["ok","لا توجد تنبيهات مالية مهمة ضمن الفلاتر الحالية."]);
   $("alerts").innerHTML=out.slice(0,14).map(function(a){
@@ -1163,6 +1339,26 @@ function renderClaims(f){
     '</td><td class="num">'+fmt(k.outstanding)+"</td><td>"+pill(k.bucket,k.overdueDays>60&&k.outstanding>0?"bad":"info")+
     "</td><td>"+pill(c.status,cls)+'</td><td class="num">'+fmt(k.collectionPct)+"٪</td><td>"+actions("claims",c.id)+"</td></tr>";});
   $("tbl-claims").innerHTML=table([["رقم"],["شركة التأمين"],["الفرع"],["الاستحقاق"],["المبلغ المقدم",1],["المبلغ المعتمد",1],["المبلغ المحصل",1],["المتبقي",1],["فئة عمر المستحق"],["الحالة"],["نسبة التحصيل",1],["إجراءات"]],rows);}
+function renderRemittances(f){
+  var rows=(state.remittances||[]).filter(function(r){return match(r,f,["insurer","branch","code","claimCode"]);})
+   .map(function(r){var k=remittanceCalc(r);
+    return "<tr><td>"+esc(r.code||r.id)+(r.claimCode?"<br><small>مطالبة "+esc(r.claimCode)+"</small>":"")+"</td><td>"+esc(r.insurer)+"</td><td>"+esc(r.branch)+"</td><td>"+esc(fmtDate(r.remitDate))+
+    '</td><td class="num">'+fmt(k.billed)+'</td><td class="num">'+fmt(k.allowed)+'</td><td class="num">'+fmt(k.contractual)+
+    '</td><td class="num">'+fmt(k.paid)+'</td><td class="num">'+fmt(k.patientShare)+'</td><td class="num">'+fmt(k.denied)+
+    '</td><td class="num">'+fmt(k.pending)+"</td><td>"+(Math.abs(k.unallocated)<0.005?pill("0.00 مطابق","ok"):pill(fmt(k.unallocated)+" يحتاج مراجعة","bad"))+
+    "</td><td>"+actions("remittances",r.id)+"</td></tr>";});
+  $("tbl-remittances").innerHTML=table([["مرجع التسوية"],["شركة التأمين"],["الفرع"],["تاريخ التسوية"],["المبلغ المقدم",1],["المبلغ المعترف به",1],["التسوية التعاقدية",1],["المدفوع",1],["حصة المريض المالية",1],["المرفوض",1],["المعلق",1],["غير الموزع"],["إجراءات"]],rows);}
+function renderSupplierReturns(f){
+  var rows=(state.supplierReturns||[]).filter(function(x){return match(x,f,["supplier","name","branch","code","batch"]);})
+   .map(function(x){var k=supplierReturnCalc(x);
+    var cls=x.status==="إشعار دائن مستلم"?"ok":x.status==="رفض المورد"?"bad":"warn";
+    return "<tr><td>"+esc(x.code||x.id)+"</td><td>"+esc(x.supplier)+"</td><td>"+esc(x.name)+(x.batch?"<br><small>تشغيلة "+esc(x.batch)+"</small>":"")+"</td><td>"+esc(x.branch)+
+    "</td><td>"+esc(fmtDate(x.expiry))+"</td><td>"+esc(fmtDate(x.returnDate))+
+    '</td><td class="num">'+fmt0(x.qty)+'</td><td class="num">'+fmt(k.claimed)+'</td><td class="num">'+fmt(k.expected)+
+    '</td><td class="num">'+fmt(k.received)+'</td><td class="num"><strong>'+fmt(k.pendingCredit)+"</strong></td><td>"+pill(x.status,cls)+
+    (x.creditNoteRef?"<br><small>"+esc(x.creditNoteRef)+"</small>":"")+"</td><td>"+esc(x.followUpDate?fmtDate(x.followUpDate):"غير مكتوب")+
+    "</td><td>"+actions("supplierReturns",x.id)+"</td></tr>";});
+  $("tbl-supplierReturns").innerHTML=table([["رقم المرتجع"],["المورد"],["الصنف"],["الفرع"],["تاريخ الانتهاء"],["تاريخ الإرسال"],["الكمية",1],["قيمة المطالبة",1],["الائتمان المتوقع",1],["الائتمان المستلم",1],["الائتمان المعلق",1],["الحالة"],["تاريخ المتابعة"],["إجراءات"]],rows);}
 function renderInventory(f){
   var labels={expired:["منتهية","bad"],d30:["تنتهي خلال 30 يومًا أو أقل","warn"],d60:["تنتهي خلال 60 يومًا أو أقل","warn"],d90:["تنتهي خلال 90 يومًا أو أقل","info"],ok:["سليمة","ok"]};
   var rows=state.inventory.filter(function(i){var k=inventoryCalc(i,f.asOf);
@@ -1244,6 +1440,13 @@ function renderReports(f){
       '</td><td class="num">'+fmt(x.cashDiff)+'</td><td class="num">'+fmt(x.cardDiff)+
       '</td><td class="num">'+fmt(x.insurerDiff)+'</td><td class="num"><strong>'+fmt(x.totalDiff)+
       "</strong></td></tr>";}));
+  var pa=payerAging(state,f.asOf,f.branch);
+  $("tbl-payeraging").innerHTML=table([["شركة التأمين"],["عدد المطالبات",1],["غير مستحق",1],["1–30",1],["31–60",1],["61–90",1],["أكثر من 90",1],["المتبقي",1],["حصة ما فوق 90 يوما"]],
+    pa.map(function(x){return "<tr><td>"+esc(x.insurer)+'</td><td class="num">'+fmt0(x.count)+
+      '</td><td class="num">'+fmt(x.buckets["غير مستحق"])+'</td><td class="num">'+fmt(x.buckets["1–30"])+
+      '</td><td class="num">'+fmt(x.buckets["31–60"])+'</td><td class="num">'+fmt(x.buckets["61–90"])+
+      '</td><td class="num">'+fmt(x.buckets["أكثر من 90"])+'</td><td class="num"><strong>'+fmt(x.total)+
+      "</strong></td><td>"+pill(fmt(x.over90Pct)+"٪",x.over90Pct>=25?"bad":x.over90Pct>0?"warn":"ok")+"</td></tr>";}));
 }
 function renderChecks(f){
   $("checksBox").innerHTML=checks(state,f.asOf).map(function(c){
@@ -1261,7 +1464,7 @@ document.addEventListener("submit",function(ev){
   if(errs.length){ioMsg("لم يتم حفظ الصف لأن: "+errs.join("؛ "),true);return;}
   if(editing[entity]){var old=state[entity].filter(function(r){return r.id===editing[entity];})[0];
     if(entity==="branches"&&old&&old.name!==obj.name){
-      ["services","claims","inventory","collections","providers","expenses"].forEach(function(e){
+      ["services","claims","remittances","inventory","supplierReturns","collections","providers","expenses"].forEach(function(e){
         state[e].forEach(function(r){if(r.branch===old.name)r.branch=obj.name;});});}
     obj.id=editing[entity];
     state[entity]=state[entity].map(function(r){return r.id===obj.id?obj:r;});editing[entity]=null;}
@@ -1413,7 +1616,7 @@ function sheetsFromXlsx(buf){
       return rows;});}));});}
 function showImportPreview(result,fileName){
   pendingImport=result;
-  var labels={branches:"فروع",services:"خدمات",claims:"مطالبات",inventory:"أصناف مخزون",
+  var labels={branches:"فروع",services:"خدمات",claims:"مطالبات",remittances:"تسويات شركات التأمين",inventory:"أصناف مخزون",supplierReturns:"مرتجعات موردين",
     collections:"تحصيلات",providers:"مستحقات مقدمي الخدمة",expenses:"مصروفات"};
   var counts=ENTITIES.filter(function(e){return result.found[e];})
     .map(function(e){return labels[e]+": "+result[e].length;}).join(" · ")||"لا توجد صفوف صالحة للاستيراد";
@@ -1436,7 +1639,7 @@ function showImportPreview(result,fileName){
     if(!pendingImport)return;
     ENTITIES.forEach(function(e){if(pendingImport.found[e])state[e]=pendingImport[e];});
     var known={};state.branches.forEach(function(b){known[b.name]=1;});
-    ["services","claims","inventory","collections","providers","expenses"].forEach(function(e){
+    ["services","claims","remittances","inventory","supplierReturns","collections","providers","expenses"].forEach(function(e){
       state[e].forEach(function(r){if(r.branch&&!known[r.branch]){known[r.branch]=1;
         state.branches.push({id:"B-"+Date.now().toString(36)+"-"+state.branches.length,
           name:r.branch,pharmacySales:0,cogsPct:0});}});});
@@ -1515,6 +1718,36 @@ Array.prototype.forEach.call(document.querySelectorAll("[data-report]"),function
           :'<tr><td colspan="5">لا يوجد مقدمو خدمة.</td></tr>')
         +"</table></div><p><strong>إجمالي المستحق "+fmt(totNet)+" ج · المدفوع "
         +fmt(totPaid)+" ج · المتبقي "+fmt(totNet-totPaid)+" ج</strong></p>";
+    }else if(kind==="remittances"){
+      var rm=(state.remittances||[]).filter(function(r){return !f.branch||r.branch===f.branch;});
+      html="<h2>تسويات شركات التأمين وفروق التسوية — حتى "+esc(fmtDate(f.asOf))+"</h2>"
+        +'<div class="tablewrap"><table><tr><th>مرجع التسوية</th><th>شركة التأمين</th><th>الفرع</th><th class="num">المبلغ المقدم</th><th class="num">المبلغ المعترف به</th><th class="num">التسوية التعاقدية</th><th class="num">المدفوع</th><th class="num">حصة المريض المالية</th><th class="num">المرفوض</th><th class="num">المعلق</th><th class="num">غير الموزع</th></tr>'
+        +(rm.length?rm.map(function(r){var k=remittanceCalc(r);
+          return "<tr><td>"+esc(r.code||r.id)+"</td><td>"+esc(r.insurer)+"</td><td>"+esc(r.branch)
+          +'</td><td class="num">'+fmt(k.billed)+'</td><td class="num">'+fmt(k.allowed)
+          +'</td><td class="num">'+fmt(k.contractual)+'</td><td class="num">'+fmt(k.paid)
+          +'</td><td class="num">'+fmt(k.patientShare)+'</td><td class="num">'+fmt(k.denied)
+          +'</td><td class="num">'+fmt(k.pending)+'</td><td class="num">'+fmt(k.unallocated)+"</td></tr>";}).join("")
+          :'<tr><td colspan="11">لا توجد تسويات مسجلة.</td></tr>')+"</table></div>";
+    }else if(kind==="payeraging"){
+      var pa2=payerAging(state,f.asOf,f.branch);
+      html="<h2>أعمار مستحقات التأمين حسب شركة التأمين — حتى "+esc(fmtDate(f.asOf))+"</h2>"
+        +'<div class="tablewrap"><table><tr><th>شركة التأمين</th><th class="num">عدد المطالبات</th><th class="num">غير مستحق</th><th class="num">1–30</th><th class="num">31–60</th><th class="num">61–90</th><th class="num">أكثر من 90</th><th class="num">المتبقي</th></tr>'
+        +(pa2.length?pa2.map(function(x){return "<tr><td>"+esc(x.insurer)+'</td><td class="num">'+fmt0(x.count)
+          +'</td><td class="num">'+fmt(x.buckets["غير مستحق"])+'</td><td class="num">'+fmt(x.buckets["1–30"])
+          +'</td><td class="num">'+fmt(x.buckets["31–60"])+'</td><td class="num">'+fmt(x.buckets["61–90"])
+          +'</td><td class="num">'+fmt(x.buckets["أكثر من 90"])+'</td><td class="num">'+fmt(x.total)+"</td></tr>";}).join("")
+          :'<tr><td colspan="8">لا توجد مستحقات متبقية.</td></tr>')+"</table></div>";
+    }else if(kind==="returns"){
+      var sr=(state.supplierReturns||[]).filter(function(x){return !f.branch||x.branch===f.branch;});
+      html="<h2>مرتجعات قرب الانتهاء إلى المورد والإشعار الدائن — حتى "+esc(fmtDate(f.asOf))+"</h2>"
+        +'<div class="tablewrap"><table><tr><th>رقم المرتجع</th><th>المورد</th><th>الصنف</th><th>الفرع</th><th class="num">قيمة المطالبة</th><th class="num">الائتمان المتوقع</th><th class="num">الائتمان المستلم</th><th class="num">الائتمان المعلق</th><th>الحالة</th><th>مرجع الإشعار الدائن</th></tr>'
+        +(sr.length?sr.map(function(x){var k=supplierReturnCalc(x);
+          return "<tr><td>"+esc(x.code||x.id)+"</td><td>"+esc(x.supplier)+"</td><td>"+esc(x.name)+"</td><td>"+esc(x.branch)
+          +'</td><td class="num">'+fmt(k.claimed)+'</td><td class="num">'+fmt(k.expected)
+          +'</td><td class="num">'+fmt(k.received)+'</td><td class="num">'+fmt(k.pendingCredit)
+          +"</td><td>"+esc(x.status)+"</td><td>"+esc(x.creditNoteRef||"")+"</td></tr>";}).join("")
+          :'<tr><td colspan="10">لا توجد مرتجعات مسجلة.</td></tr>')+"</table></div>";
     }else{
       var exc=collectionExceptions(state,f.branch);
       html="<h2>فروق مطابقة التحصيل اليومي — حتى "+esc(fmtDate(f.asOf))+"</h2>"

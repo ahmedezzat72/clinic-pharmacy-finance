@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Build clinic-pharmacy-finance.xlsx — MedLedger v3 clinic & pharmacy finance workbook (SAMPLE seed).
-Yellow = input, blue = formula. Arabic RTL, 9 sheets, no macros, no external links.
+"""Build clinic-pharmacy-finance.xlsx — MedLedger v4 clinic & pharmacy finance workbook (SAMPLE seed).
+Yellow = input, blue = formula. English sheet names/titles, Home first, Guide last, back-to-Home links, RTL layout, 13 sheets, no macros, no external links.
 Usage: python3 build_workbook.py [output.xlsx]
 """
 import sys
@@ -10,6 +10,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
+from openpyxl.worksheet.hyperlink import Hyperlink
 
 AS_OF = date(2026, 12, 26)
 def d(off): return AS_OF + timedelta(days=off)
@@ -60,6 +61,18 @@ EXPENSES = [
  ("E10",B2,"تسويق",10000),("E11",B3,"إيجار",42000),("E12",B3,"رواتب إدارية",54000),
  ("E13",B3,"مرافق",12400),("E14",B3,"مستلزمات تشغيل",17600),("E15",B3,"تسويق",8000)]
 BRANCHES = [(B1,486000,68),(B2,392000,70),(B3,274000,66)]
+REMITTANCES = [
+ ("RMT-1001",B1,IA,"C1",-66,48000,45600,42000,3600,0,0),
+ ("RMT-1002",B1,IA,"CLM-1002",-40,62000,58900,30000,5900,3000,20000),
+ ("RMT-1003",B2,IC,"C5",-14,29750,26775,12000,2675,2100,10000),
+ ("RMT-1004",B3,IB,"C8",-88,33800,30420,10000,3042,0,17378),
+ ("RMT-1005",B1,IC,"C10",-55,27400,21920,0,2192,19728,0),
+ ("RMT-1006",B1,IA,"C12",-8,44900,42655,20000,4265,0,18390)]
+SUPPLIER_RETURNS = [
+ ("RET-1001",B1,"مورد صيدلي أ SAMPLE","صنف صيدلي ب SAMPLE","LOT-B1 SAMPLE",24,-3,20,240,4320,0,"قيد الإرسال",None,7),
+ ("RET-1002",B2,"مورد صيدلي ب SAMPLE","صنف صيدلي هـ SAMPLE","LOT-H SAMPLE",15,-20,30,180,4860,4860,"إشعار دائن مستلم","CN-100 SAMPLE",-5),
+ ("RET-1003",B3,"مورد صيدلي ج SAMPLE","مستلزم طبي ب SAMPLE","LOT-M SAMPLE",-12,-9,10,540,2700,1200,"قبول جزئي","CN-101 SAMPLE",4),
+ ("RET-1004",B1,"مورد صيدلي أ SAMPLE","صنف صيدلي ج SAMPLE","LOT-C SAMPLE",68,-1,8,610,4392,0,"بانتظار قبول المورد",None,10)]
 
 EMERALD, GOLD = "07332B", "C9A227"
 INPUT_FILL = PatternFill("solid", fgColor="FFF3B0")
@@ -84,8 +97,8 @@ def setup(ws, title, note, widths, freeze="A5", landscape=True):
     ws.page_setup.fitToWidth, ws.page_setup.fitToHeight = 1, 0
     ws.page_margins.left = ws.page_margins.right = 0.35
     ws.page_margins.top = ws.page_margins.bottom = 0.5
-    ws.oddHeader.center.text = "MedLedger SAMPLE — بيانات خيالية"
-    ws.oddFooter.center.text = "صفحة &P من &N"
+    ws.oddHeader.center.text = "MedLedger v4 SAMPLE - fictional data"
+    ws.oddFooter.center.text = "Page &P of &N"
     ws.print_title_rows = "1:4"
     for i, w in enumerate(widths, 1):
         ws.column_dimensions[get_column_letter(i)].width = w
@@ -95,9 +108,15 @@ def setup(ws, title, note, widths, freeze="A5", landscape=True):
     ws.merge_cells(start_row=2, start_column=1, end_row=2, end_column=len(widths))
     c = ws.cell(row=2, column=1, value=note); c.font = Font(name="Calibri", size=10, italic=True, color="64736C")
     c.alignment = RIGHT
-    ws.merge_cells(start_row=3, start_column=1, end_row=3, end_column=len(widths))
-    c = ws.cell(row=3, column=1, value="الأصفر للإدخال القابل للتعديل، والأزرق للمعادلات الحية فلا تكتب فوقه. كل البيانات تجريبية وخيالية (SAMPLE)")
+    if len(widths) > 2:
+        ws.merge_cells(start_row=3, start_column=1, end_row=3, end_column=len(widths) - 1)
+    c = ws.cell(row=3, column=1, value="Yellow = editable input, blue = live formula (do not type over blue cells). All data is fictional SAMPLE.")
     c.font = Font(name="Calibri", size=10, bold=True, color="9A6A00"); c.alignment = RIGHT
+    if ws.title != "Home":
+        link = ws.cell(row=3, column=len(widths), value="Back to Home")
+        link.hyperlink = Hyperlink(ref=link.coordinate, location="'Home'!A1", display="Back to Home")
+        link.font = Font(name="Calibri", size=11, bold=True, color="0E7C6B", underline="single")
+        link.alignment = CENTER
     if freeze: ws.freeze_panes = freeze
 
 def header_row(ws, row, headers):
@@ -124,42 +143,43 @@ def totals_row(ws, row, label, formulas):
 
 wb = Workbook()
 
-# 1) شرح
-ws = wb.active; ws.title = "شرح"
-setup(ws, "MedLedger — دفتر مالية العيادات والصيدليات (SAMPLE)",
-      "أداة مالية تعليمية: إيرادات الخدمات، ومطالبات التأمين، ومخزون الصيدلية، والتحصيلات اليومية، ومستحقات مقدمي الخدمة، وأرباح الفروع.",
-      [34, 22, 90], freeze=None, landscape=False)
-rows = [
- ("احسب الأعمار والصلاحية حتى تاريخ (إدخال)", AS_OF, "تحسب حتى هذا التاريخ أعمار المطالبات وأيام صلاحية المخزون في كل الأوراق. غيره وستتغير الفئات."),
- ("الغرض", "—", "متابعة مالية فقط لعيادات وصيدليات صغيرة متعددة الفروع: إيراد الخدمات، مستحقات شركات التأمين، قيمة المخزون وصلاحيته، التحصيل اليومي، مستحقات مقدمي الخدمة، وربح كل فرع."),
- ("حدود الأداة", "—", "بيانات مالية فقط: لا سجلات طبية، ولا تشخيص، ولا بيانات مرضى. كل الأسماء والأرقام خيالية وموسومة SAMPLE وليست بيانات أي جهة حقيقية."),
- ("الأصفر والأزرق", "—", "الأصفر للإدخال الذي تعدله بنفسك، والأزرق للمعادلات الحية. والصفوف الاحتياطية الفارغة معادلاتها جاهزة، فاكتب في الخلايا الصفراء فقط."),
- ("حساب إيرادات الخدمات", "—", "الصافي = العدد × السعر × (1 − نسبة الخصم). والهامش = الصافي − العدد × تكلفة الوحدة المباشرة."),
- ("حساب مطالبات التأمين", "—", "دورة المطالبة: مقدمة، ثم قيد المراجعة، ثم معتمدة، ثم محصلة جزئيا أو محصلة، أو مرفوضة مع سبب رفض مكتوب ثم مستأنفة عند الاعتراض. والمتبقي = المبلغ المعتمد − المبلغ المحصل، بحد أدنى صفر، والمبلغ المحصل لا يتجاوز المبلغ المعتمد. وفئة عمر المستحق تحسب من أيام التأخير عن تاريخ الاستحقاق: غير مستحق، ومن 1 إلى 30، ومن 31 إلى 60، ومن 61 إلى 90، وأكثر من 90 يوما."),
- ("حساب المخزون وخطة الصرف بالأقرب انتهاء (FEFO)", "—", "تسجل كل تشغيلة على حدة بالمورد ومكان التخزين وتاريخ الاستلام وأيام إيقاف البيع قبل الانتهاء وآخر موعد للإرجاع إلى المورد. وخطة الصرف بالأقرب انتهاء في ورقتها ترتب تشغيلات الصنف نفسه بالأقرب انتهاء أولا، وتحسب المتوقع بيعه قبل الانتهاء والكمية التي قد تنتهي قبل بيعها والإجراء المقترح الذي يحتاج إلى اعتمادك."),
- ("المسؤول عن المتابعة", "—", "كل مطالبة مرفوضة أو مستأنفة لها مسؤول متابعة مكتوب بالاسم، وتصنيف لسبب الرفض، وموعد نهائي للتصحيح أو الاستئناف، وخطوة تالية، وملخص المسؤولين عن متابعة الرفض في ورقة متابعة-الرفض."),
- ("حساب التحصيل اليومي", "—", "إجمالي اليوم = النقدي + البطاقة + مبلغ التأمين المسجل، والمبلغ المعدود فعليا اختياري ويظهر فرق المطابقة (المسجل ناقص المعدود) في قائمة فروق مطابقة التحصيل. ومبلغ التأمين المحصل يوميا يجب أن يساوي المبلغ المحصل في المطالبات. وفي تطبيق الويب يمكن قفل شهر التحصيلات بعد اعتماده."),
- ("حساب مستحقات مقدمي الخدمة", "—", "الصافي المستحق = نسبة قابلة للتعديل من صافي إيراد خدمات مقدم الخدمة في فرعه + مبلغ ثابت − الخصومات، والرصيد المتبقي = الصافي المستحق − المدفوع فعليا، والمدفوع لا يتجاوز الصافي المستحق."),
- ("حساب أرباح الفروع", "—", "ربح التشغيل = صافي إيراد الخدمات − تكلفتها المباشرة + مجمل ربح الصيدلية − مستحقات مقدمي الخدمة − المصروفات التشغيلية. ومبيعات الصيدلية ونسبة تكلفتها رقمان يمكنك تعديلهما لكل فرع."),
- ("بداية فترة جديدة", "—", "انسخ الملف، وحدث تاريخ حساب الأعمار والصلاحية، وامسح الخلايا الصفراء فقط في صفوف البيانات، ثم أدخل بيانات الفترة الجديدة. ولا تمسح الخلايا الزرقاء لأن فيها المعادلات."),
- ("فحوصات المطابقة", "—", "في ورقة أرباح-فروع-فحوصات 11 فحص مطابقة يجب أن يكون فرقها 0.00 دائما."),
- ("الإصدار v3", "27/12/2026", "يبدأ تطبيق الويب فارغا لبياناتك الفعلية، والبيانات التجريبية (SAMPLE) اختيارية ومعلنة، مع استيراد Excel وCSV بمعاينة وأخطاء مرقمة برقم الصف، وتصدير Excel محلي، ونسخة احتياطية (JSON)، وقفل شهر التحصيلات. وهذا المصنف فيه بيانات تجريبية (SAMPLE) للتعلم والتجربة."),
+# 1) Home (first sheet: as-of date, KPIs, links to every sheet)
+ws = wb.active; ws.title = "Home"
+setup(ws, "MedLedger v4 - Clinic & Pharmacy Finance (SAMPLE)",
+      "Finance only: service revenue, insurance claims and remittances, pharmacy stock and supplier returns, daily collections, provider payouts and branch profit. No medical records and no patient data.",
+      [38, 20, 34, 22], freeze=None, landscape=False)
+header_row(ws, 4, ["Item", "Value", "Go to sheet", "What it holds"])
+home_rows = [
+ ("As-of date for aging and expiry (input)", AS_OF, "Services", "Service revenue and margin"),
+ ("Service revenue, net (EGP)", "=Services!L39", "Claims", "Insurance claims and aging"),
+ ("Insurance outstanding (EGP)", "=Claims!J35", "Remittances", "Payer remittance variance proof"),
+ ("Patient share after insurance (EGP)", "=Remittances!J25", "Payer-Aging", "Outstanding by insurer and age bucket"),
+ ("Contractual adjustment (EGP)", "=Remittances!H25", "Inventory", "Pharmacy stock value and expiry"),
+ ("Unallocated remittance amount (EGP)", "=Remittances!M25", "FEFO-Plan", "Earliest-expiry dispensing plan"),
+ ("Pharmacy inventory value (EGP)", "=Inventory!K35", "Rejection-Owners", "Denial follow-up owners"),
+ ("Pending supplier credit (EGP)", "='Supplier-Returns'!M25", "Collections", "Daily cash, card and insurance"),
+ ("Daily collections total (EGP)", "=Collections!G35", "Providers-Expenses", "Provider payouts and expenses"),
+ ("Provider payouts, net owed (EGP)", "='Providers-Expenses'!J25", "Supplier-Returns", "Near-expiry returns and credit notes"),
+ ("Provider balance remaining (EGP)", "='Providers-Expenses'!L25", "Branch-PnL-Checks", "Branch profit and 15 zero checks"),
+ ("Operating profit (EGP)", "='Branch-PnL-Checks'!K8", "Guide", "How to use this workbook (last sheet)"),
 ]
-header_row(ws, 4, ["البند", "القيمة", "الشرح"])
-for i, (a, b, c) in enumerate(rows):
+for i, (label, value, sheet, holds) in enumerate(home_rows):
     r = 5 + i
-    put(ws, r, 1, a, "plain"); ws.cell(row=r, column=1).alignment = RIGHT
-    put(ws, r, 2, b, "input" if i == 0 else "plain", DATEF if i == 0 else None)
-    put(ws, r, 3, c, "plain"); ws.cell(row=r, column=3).alignment = RIGHT
-    ws.row_dimensions[r].height = 42
-ASOF = "'شرح'!$B$5"
+    put(ws, r, 1, label, "plain"); ws.cell(row=r, column=1).alignment = RIGHT
+    put(ws, r, 2, value, "input" if i == 0 else "formula", DATEF if i == 0 else MONEY)
+    c = put(ws, r, 3, sheet, "plain")
+    c.hyperlink = Hyperlink(ref=c.coordinate, location=f"'{sheet}'!A1", display=sheet)
+    c.font = Font(name="Calibri", size=11, bold=True, color="0E7C6B", underline="single")
+    put(ws, r, 4, holds, "plain"); ws.cell(row=r, column=4).alignment = RIGHT
+    ws.row_dimensions[r].height = 24
+ASOF = "'Home'!$B$5"
 
 # 2) خدمات
-ws = wb.create_sheet("خدمات-إيرادات")
-setup(ws, "إيرادات الخدمات — SAMPLE", "خدمات مجمعة بالعدد والسعر ونسبة الخصم والتكلفة المباشرة، دون أي بيانات عن الأشخاص الذين تلقوا الخدمة.",
+ws = wb.create_sheet("Services")
+setup(ws, "Services - Service Revenue (SAMPLE)", "خدمات مجمعة بالعدد والسعر ونسبة الخصم والتكلفة المباشرة، دون أي بيانات عن الأشخاص الذين تلقوا الخدمة.",
       [9,20,24,12,26,10,12,10,13,14,13,14,14,14,11])
-header_row(ws, 4, ["الكود","الفرع","الخدمة","الفئة","مقدم الخدمة","العدد","السعر","الخصم٪","تكلفة الوحدة",
-                   "الإجمالي","قيمة الخصم","الصافي","التكلفة المباشرة","الهامش","الهامش٪"])
+header_row(ws, 4, ["Code","Branch","Service","Category","Provider","Qty","Price","Discount %","Unit cost",
+                   "Gross","Discount value","Net","Direct cost","Margin","Margin %"])
 for i in range(34):
     r = 5 + i; s = SERVICES[i] if i < len(SERVICES) else ("",)*9
     for col, v in enumerate(s, 1):
@@ -171,15 +191,15 @@ for i in range(34):
     put(ws, r, 13, f'=IF($A{r}="","",F{r}*I{r})', "formula", MONEY)
     put(ws, r, 14, f'=IF($A{r}="","",L{r}-M{r})', "formula", MONEY)
     put(ws, r, 15, f'=IF(OR($A{r}="",L{r}=0),"",N{r}/L{r}*100)', "formula", PCT)
-totals_row(ws, 39, "الإجمالي", {10:"=SUM(J5:J38)",11:"=SUM(K5:K38)",12:"=SUM(L5:L38)",
+totals_row(ws, 39, "Total", {10:"=SUM(J5:J38)",11:"=SUM(K5:K38)",12:"=SUM(L5:L38)",
                                 13:"=SUM(M5:M38)",14:"=SUM(N5:N38)"})
 
 # 3) مطالبات
-ws = wb.create_sheet("مطالبات-تأمين")
-setup(ws, "مطالبات التأمين والمستحقات — SAMPLE", "المبلغ المقدم والمبلغ المعتمد والمبلغ المحصل والمتبقي وفئة عمر المستحق، محسوبة حتى التاريخ المختار في ورقة شرح.",
+ws = wb.create_sheet("Claims")
+setup(ws, "Claims - Insurance Claims and Outstanding (SAMPLE)", "المبلغ المقدم والمبلغ المعتمد والمبلغ المحصل والمتبقي وفئة عمر المستحق، محسوبة حتى التاريخ المختار في ورقة شرح.",
       [9,20,22,13,13,14,14,14,15,14,14,11,13,12,30,13,22,18,14,30])
-header_row(ws, 4, ["رقم المطالبة","الفرع","شركة التأمين","تاريخ المطالبة","تاريخ الاستحقاق","مقدم الخدمة","المبلغ المعتمد","المبلغ المحصل",
-                   "الحالة","المتبقي","غير المعتمد","أيام التأخير","فئة عمر المستحق","نسبة التحصيل","سبب الرفض","تاريخ المتابعة","المسؤول عن متابعة الرفض","تصنيف السبب","الموعد النهائي","الخطوة التالية"])
+header_row(ws, 4, ["Claim no.","Branch","Insurer","Claim date","Due date","Billed","Approved","Collected",
+                   "Status","Outstanding","Unapproved","Days overdue","Aging bucket","Collection %","Rejection reason","Follow-up date","Follow-up owner","Denial category","Appeal deadline","Next action"])
 CLAIM_EXTRA = {"C2": ("", d(-2), None, None, None, None), "C11": ("نقص مستند مالي مرفق SAMPLE", d(3), "مسؤول مطالبات أ SAMPLE", "مستندات ناقصة", d(12), "استكمال المستند المالي وإعادة الإرسال")}
 for i in range(30):
     r = 5 + i
@@ -198,18 +218,59 @@ for i in range(30):
     put(ws, r, 15, extra[0], "input"); put(ws, r, 16, extra[1], "input", DATEF)
     put(ws, r, 17, extra[2], "input"); put(ws, r, 18, extra[3], "input")
     put(ws, r, 19, extra[4], "input", DATEF); put(ws, r, 20, extra[5], "input")
-totals_row(ws, 35, "الإجمالي", {6:"=SUM(F5:F34)",7:"=SUM(G5:G34)",8:"=SUM(H5:H34)",
+totals_row(ws, 35, "Total", {6:"=SUM(F5:F34)",7:"=SUM(G5:G34)",8:"=SUM(H5:H34)",
                                 10:"=SUM(J5:J34)",11:"=SUM(K5:K34)"})
 dv = DataValidation(type="list", formula1='"مقدمة,قيد المراجعة,معتمدة,محصلة جزئيًا,محصلة,مرفوضة,مستأنفة"', allow_blank=True)
 ws.add_data_validation(dv); dv.add("I5:I34")
 
+
+# 3b) Remittances + Payer-Aging
+ws = wb.create_sheet("Remittances")
+setup(ws, "Remittances - Payer Settlement Variance (SAMPLE)",
+      "Each payer settlement line: billed, allowed, contractual adjustment, paid, patient share (amount only, no personal data), denied, pending and unallocated. Unallocated must be 0.00.",
+      [13,20,22,13,13,14,14,16,14,16,12,12,14,11])
+header_row(ws, 4, ["Remittance ref","Branch","Insurer","Claim no.","Remittance date","Billed","Allowed",
+                   "Contractual adjustment","Paid by payer","Patient share","Denied","Pending","Unallocated","Paid % of allowed"])
+for i in range(20):
+    r = 5 + i
+    if i < len(REMITTANCES):
+        code, br, ins, claim, rd, billed, allowed, paid, patient, denied, pending = REMITTANCES[i]
+        vals = [code, br, ins, claim, d(rd), billed, allowed]
+    else:
+        vals = [None]*7; paid = patient = denied = pending = None
+    for col, v in enumerate(vals, 1):
+        put(ws, r, col, v, "input", DATEF if col == 5 else MONEY if col in (6,7) else None)
+    put(ws, r, 8, f'=IF($A{r}="","",F{r}-G{r})', "formula", MONEY)
+    for col, v in [(9,paid),(10,patient),(11,denied),(12,pending)]:
+        put(ws, r, col, v, "input", MONEY)
+    put(ws, r, 13, f'=IF($A{r}="","",G{r}-I{r}-J{r}-K{r}-L{r})', "formula", MONEY)
+    put(ws, r, 14, f'=IF(OR($A{r}="",G{r}=0),"",I{r}/G{r}*100)', "formula", PCT)
+totals_row(ws, 25, "Total", {c: f"=SUM({get_column_letter(c)}5:{get_column_letter(c)}24)"
+                             for c in (6,7,8,9,10,11,12,13)})
+
+ws = wb.create_sheet("Payer-Aging")
+setup(ws, "Payer Aging - Outstanding by Insurer (SAMPLE)",
+      "Outstanding claims grouped by insurer and aging bucket, as of the Home date. The total must equal total insurance outstanding on Claims.",
+      [26,13,15,13,13,13,13,16,16])
+header_row(ws, 4, ["Insurer","Open claims","Not due","1-30","31-60","61-90","Over 90","Outstanding","Over-90 share %"])
+for i in range(10):
+    r = 5 + i
+    put(ws, r, 1, [IA, IB, IC][i] if i < 3 else None, "input")
+    put(ws, r, 2, f'=IF($A{r}="","",COUNTIFS(Claims!$C$5:$C$34,$A{r},Claims!$J$5:$J$34,">0"))', "formula", NUM)
+    for col, bucket in [(3,"غير مستحق"),(4,"1–30"),(5,"31–60"),(6,"61–90"),(7,"أكثر من 90")]:
+        put(ws, r, col, f'=IF($A{r}="","",SUMIFS(Claims!$J$5:$J$34,Claims!$C$5:$C$34,$A{r},Claims!$M$5:$M$34,"{bucket}"))', "formula", MONEY)
+    put(ws, r, 8, f'=IF($A{r}="","",SUM(C{r}:G{r}))', "formula", MONEY)
+    put(ws, r, 9, f'=IF(OR($A{r}="",H{r}=0),"",G{r}/H{r}*100)', "formula", PCT)
+totals_row(ws, 15, "Total", {c: f"=SUM({get_column_letter(c)}5:{get_column_letter(c)}14)"
+                             for c in (2,3,4,5,6,7,8)})
+
 # 4) مخزون
-ws = wb.create_sheet("مخزون-صيدلية")
-setup(ws, "مخزون الصيدلية والصلاحية — SAMPLE", "قيمة المخزون بسعر التكلفة، وأيام التغطية، وحالة صلاحية المخزون، والكمية المقترحة لإعادة الطلب.",
+ws = wb.create_sheet("Inventory")
+setup(ws, "Inventory - Pharmacy Stock and Expiry (SAMPLE)", "قيمة المخزون بسعر التكلفة، وأيام التغطية، وحالة صلاحية المخزون، والكمية المقترحة لإعادة الطلب.",
       [9,20,24,12,10,12,12,13,11,12,14,14,14,12,15,11,13,13,16,20,14,13,12,12,13,13,14])
-header_row(ws, 4, ["الكود","الفرع","الصنف","الفئة","الكمية","تكلفة الوحدة","سعر البيع","تاريخ انتهاء الصلاحية",
-                   "حد إعادة الطلب","متوسط الصرف اليومي","قيمة المخزون","قيمة البيع","الهامش المحتمل","الأيام المتبقية حتى تاريخ انتهاء الصلاحية",
-                   "حالة صلاحية المخزون","أيام التغطية","يحتاج إلى إعادة طلب؟","الكمية المقترحة للطلب","التشغيلة","المورد","مكان التخزين","تاريخ الاستلام","أيام إيقاف البيع","آخر موعد للإرجاع إلى المورد","المتوقع بيعه قبل الانتهاء (FEFO)","الكمية التي قد تنتهي قبل بيعها","قيمة الكمية التي قد تنتهي قبل بيعها"])
+header_row(ws, 4, ["Code","Branch","Item","Category","Qty","Unit cost","Sale price","Expiry date",
+                   "Reorder level","Avg daily use","Stock value","Retail value","Potential margin","Days to expiry",
+                   "Expiry status","Cover days","Reorder?","Suggested order qty","Batch","Supplier","Storage location","Received date","Stop-sale days","Supplier return cutoff days","Expected to sell before expiry (FEFO)","Qty that may expire unsold","Value that may expire unsold"])
 for i in range(30):
     r = 5 + i
     if i < len(INVENTORY):
@@ -235,45 +296,45 @@ for i in range(30):
     put(ws, r, 25, f'=IF($A{r}="","",IF(N{r}<0,0,MIN(E{r},INT(J{r}*MAX(N{r}-W{r},0)))))', "formula", NUM)
     put(ws, r, 26, f'=IF($A{r}="","",MAX(E{r}-Y{r},0))', "formula", NUM)
     put(ws, r, 27, f'=IF($A{r}="","",Z{r}*F{r})', "formula", MONEY)
-totals_row(ws, 35, "الإجمالي", {11:"=SUM(K5:K34)",12:"=SUM(L5:L34)",13:"=SUM(M5:M34)",27:"=SUM(AA5:AA34)"})
+totals_row(ws, 35, "Total", {11:"=SUM(K5:K34)",12:"=SUM(L5:L34)",13:"=SUM(M5:M34)",27:"=SUM(AA5:AA34)"})
 
 # 4b) FEFO + owners
-ws = wb.create_sheet("خطة-الصرف-بالأقرب-انتهاء")
-setup(ws, "خطة الصرف بالأقرب انتهاء (FEFO) والكمية التي قد تنتهي قبل بيعها — SAMPLE", "مرجعها ورقة مخزون-صيدلية: الأقرب انتهاء أولا، والمتوقع بيعه بعد خصم أيام إيقاف البيع. وفي تطبيق الويب تخصم أيضا أيام التشغيلات الأقدم من الصنف نفسه.",
+ws = wb.create_sheet("FEFO-Plan")
+setup(ws, "FEFO Plan - Earliest Expiry First (SAMPLE)", "مرجعها ورقة Inventory: الأقرب انتهاء أولا، والمتوقع بيعه بعد خصم أيام إيقاف البيع. وفي تطبيق الويب تخصم أيضا أيام التشغيلات الأقدم من الصنف نفسه.",
       [9,24,20,10,13,12,13,13,14,34])
-header_row(ws, 4, ["الكود","الصنف","الفرع","الكمية","تاريخ انتهاء الصلاحية","الأيام المتبقية حتى تاريخ انتهاء الصلاحية","المتوقع بيعه قبل تاريخ انتهاء الصلاحية","الكمية التي قد تنتهي قبل بيعها","قيمة الكمية التي قد تنتهي قبل بيعها","الإجراء المقترح"])
+header_row(ws, 4, ["Code","Item","Branch","Qty","Expiry date","Days to expiry","Expected to sell before expiry","Qty that may expire unsold","Value that may expire unsold","Suggested action"])
 for i in range(30):
     r=5+i; src=5+i
-    put(ws,r,1,f'=IF(\'مخزون-صيدلية\'!A{src}="","",\'مخزون-صيدلية\'!A{src})',"formula")
-    put(ws,r,2,f'=IF($A{r}="","",\'مخزون-صيدلية\'!C{src})',"formula")
-    put(ws,r,3,f'=IF($A{r}="","",\'مخزون-صيدلية\'!B{src})',"formula")
-    put(ws,r,4,f'=IF($A{r}="","",\'مخزون-صيدلية\'!E{src})',"formula",NUM)
-    put(ws,r,5,f'=IF($A{r}="","",\'مخزون-صيدلية\'!H{src})',"formula",DATEF)
-    put(ws,r,6,f'=IF($A{r}="","",\'مخزون-صيدلية\'!N{src})',"formula",NUM)
-    put(ws,r,7,f'=IF($A{r}="","",\'مخزون-صيدلية\'!Y{src})',"formula",NUM)
-    put(ws,r,8,f'=IF($A{r}="","",\'مخزون-صيدلية\'!Z{src})',"formula",NUM)
-    put(ws,r,9,f'=IF($A{r}="","",\'مخزون-صيدلية\'!AA{src})',"formula",MONEY)
-    put(ws,r,10,f'=IF($A{r}="","",IF(F{r}<0,"اعزل الصنف المنتهي واعتمد شطبه من الحسابات",IF(H{r}=0,"اصرف هذه التشغيلة أولا لأنها الأقرب انتهاء",IF(F{r}>\'مخزون-صيدلية\'!X{src},"أرجع الكمية التي قد تنتهي إلى المورد قبل آخر موعد للإرجاع","انقل الكمية إلى فرع أسرع في البيع، أو خفض السعر حسب سياستك"))))',"formula")
-totals_row(ws,35,"الإجمالي",{9:"=SUM(I5:I34)"})
-ws = wb.create_sheet("متابعة-الرفض")
-setup(ws, "ملخص المسؤولين عن متابعة الرفض — SAMPLE", "عدد المطالبات المرفوضة والمستأنفة وقيمتها لكل مسؤول متابعة، من ورقة مطالبات-تأمين.",
+    put(ws,r,1,f'=IF(\'Inventory\'!A{src}="","",\'Inventory\'!A{src})',"formula")
+    put(ws,r,2,f'=IF($A{r}="","",\'Inventory\'!C{src})',"formula")
+    put(ws,r,3,f'=IF($A{r}="","",\'Inventory\'!B{src})',"formula")
+    put(ws,r,4,f'=IF($A{r}="","",\'Inventory\'!E{src})',"formula",NUM)
+    put(ws,r,5,f'=IF($A{r}="","",\'Inventory\'!H{src})',"formula",DATEF)
+    put(ws,r,6,f'=IF($A{r}="","",\'Inventory\'!N{src})',"formula",NUM)
+    put(ws,r,7,f'=IF($A{r}="","",\'Inventory\'!Y{src})',"formula",NUM)
+    put(ws,r,8,f'=IF($A{r}="","",\'Inventory\'!Z{src})',"formula",NUM)
+    put(ws,r,9,f'=IF($A{r}="","",\'Inventory\'!AA{src})',"formula",MONEY)
+    put(ws,r,10,f'=IF($A{r}="","",IF(F{r}<0,"اعزل الصنف المنتهي واعتمد شطبه من الحسابات",IF(H{r}=0,"اصرف هذه التشغيلة أولا لأنها الأقرب انتهاء",IF(F{r}>\'Inventory\'!X{src},"أرجع الكمية التي قد تنتهي إلى المورد قبل آخر موعد للإرجاع","انقل الكمية إلى فرع أسرع في البيع، أو خفض السعر حسب سياستك"))))',"formula")
+totals_row(ws,35,"Total",{9:"=SUM(I5:I34)"})
+ws = wb.create_sheet("Rejection-Owners")
+setup(ws, "Rejection Owners - Denial Follow-up Summary (SAMPLE)", "عدد المطالبات المرفوضة والمستأنفة وقيمتها لكل مسؤول متابعة، من ورقة Claims.",
       [28,12,16,14,16])
-header_row(ws,4,["المسؤول عن المتابعة","مطالبات مفتوحة","قيمة المطالبات المقدمة","فات موعدها النهائي","أقرب موعد نهائي"])
+header_row(ws,4,["Follow-up owner","Open claims","Billed value","Past deadline","Nearest deadline"])
 owners=["مسؤول مطالبات أ SAMPLE"]
 for i in range(20):
     r=5+i; put(ws,r,1,owners[i] if i<len(owners) else None,"input")
-    put(ws,r,2,f'=IF($A{r}="","",COUNTIFS(\'مطالبات-تأمين\'!$Q$5:$Q$34,$A{r},\'مطالبات-تأمين\'!$I$5:$I$34,"مرفوضة")+COUNTIFS(\'مطالبات-تأمين\'!$Q$5:$Q$34,$A{r},\'مطالبات-تأمين\'!$I$5:$I$34,"مستأنفة"))',"formula",NUM)
-    put(ws,r,3,f'=IF($A{r}="","",SUMIFS(\'مطالبات-تأمين\'!$F$5:$F$34,\'مطالبات-تأمين\'!$Q$5:$Q$34,$A{r},\'مطالبات-تأمين\'!$I$5:$I$34,"مرفوضة")+SUMIFS(\'مطالبات-تأمين\'!$F$5:$F$34,\'مطالبات-تأمين\'!$Q$5:$Q$34,$A{r},\'مطالبات-تأمين\'!$I$5:$I$34,"مستأنفة"))',"formula",MONEY)
-    put(ws,r,4,f'=IF($A{r}="","",COUNTIFS(\'مطالبات-تأمين\'!$Q$5:$Q$34,$A{r},\'مطالبات-تأمين\'!$S$5:$S$34,"<"&{ASOF}))',"formula",NUM)
-    put(ws,r,5,f'=IF($A{r}="","",MINIFS(\'مطالبات-تأمين\'!$S$5:$S$34,\'مطالبات-تأمين\'!$Q$5:$Q$34,$A{r}))',"formula",DATEF)
-totals_row(ws,25,"الإجمالي",{2:"=SUM(B5:B24)",3:"=SUM(C5:C24)"})
+    put(ws,r,2,f'=IF($A{r}="","",COUNTIFS(\'Claims\'!$Q$5:$Q$34,$A{r},\'Claims\'!$I$5:$I$34,"مرفوضة")+COUNTIFS(\'Claims\'!$Q$5:$Q$34,$A{r},\'Claims\'!$I$5:$I$34,"مستأنفة"))',"formula",NUM)
+    put(ws,r,3,f'=IF($A{r}="","",SUMIFS(\'Claims\'!$F$5:$F$34,\'Claims\'!$Q$5:$Q$34,$A{r},\'Claims\'!$I$5:$I$34,"مرفوضة")+SUMIFS(\'Claims\'!$F$5:$F$34,\'Claims\'!$Q$5:$Q$34,$A{r},\'Claims\'!$I$5:$I$34,"مستأنفة"))',"formula",MONEY)
+    put(ws,r,4,f'=IF($A{r}="","",COUNTIFS(\'Claims\'!$Q$5:$Q$34,$A{r},\'Claims\'!$S$5:$S$34,"<"&{ASOF}))',"formula",NUM)
+    put(ws,r,5,f'=IF($A{r}="","",MINIFS(\'Claims\'!$S$5:$S$34,\'Claims\'!$Q$5:$Q$34,$A{r}))',"formula",DATEF)
+totals_row(ws,25,"Total",{2:"=SUM(B5:B24)",3:"=SUM(C5:C24)"})
 
 # 5) تحصيلات
-ws = wb.create_sheet("تحصيلات-يومية")
-setup(ws, "التحصيلات اليومية — SAMPLE", "النقدي والبطاقة والتأمين لكل يوم وفرع. ومبلغ التأمين المحصل هنا يجب أن يساوي المبلغ المحصل في المطالبات، كما يظهر في فحوصات المطابقة.",
+ws = wb.create_sheet("Collections")
+setup(ws, "Collections - Daily Cash, Card and Insurance (SAMPLE)", "النقدي والبطاقة والتأمين لكل يوم وفرع. ومبلغ التأمين المحصل هنا يجب أن يساوي المبلغ المحصل في المطالبات، كما يظهر في فحوصات المطابقة.",
       [9,20,13,15,15,15,16,14,15,15,15,16])
-header_row(ws, 4, ["الكود","الفرع","التاريخ","النقدي المسجل","البطاقة المسجلة","التأمين المسجل","الإجمالي","حصة التأمين٪",
-                   "النقدي المعدود فعليا","البطاقة المعدودة فعليا","التأمين المعدود فعليا","فرق المطابقة (المسجل − المعدود فعليا)"])
+header_row(ws, 4, ["Code","Branch","Date","Cash recorded","Card recorded","Insurance recorded","Total","Insurance share %",
+                   "Cash counted","Card counted","Insurance counted","Reconciliation difference (recorded - counted)"])
 COUNTED = {"D5": (21250, 15700, 13100)}
 for i in range(30):
     r = 5 + i
@@ -289,92 +350,128 @@ for i in range(30):
     for col, v in enumerate(counted, 9):
         put(ws, r, col, v, "input", MONEY)
     put(ws, r, 12, f'=IF(OR($A{r}="",COUNT(I{r}:K{r})=0),"",(D{r}-IF(I{r}="",D{r},I{r}))+(E{r}-IF(J{r}="",E{r},J{r}))+(F{r}-IF(K{r}="",F{r},K{r})))', "formula", MONEY)
-totals_row(ws, 35, "الإجمالي", {4:"=SUM(D5:D34)",5:"=SUM(E5:E34)",6:"=SUM(F5:F34)",7:"=SUM(G5:G34)",12:"=SUM(L5:L34)"})
+totals_row(ws, 35, "Total", {4:"=SUM(D5:D34)",5:"=SUM(E5:E34)",6:"=SUM(F5:F34)",7:"=SUM(G5:G34)",12:"=SUM(L5:L34)"})
 
 # 6) مستحقات مقدمي الخدمة ومصروفات
-ws = wb.create_sheet("مستحقات-ومصروفات")
-setup(ws, "مستحقات مقدمي الخدمة والمصروفات — SAMPLE",
+ws = wb.create_sheet("Providers-Expenses")
+setup(ws, "Providers and Expenses (SAMPLE)",
       "أرقام قابلة للتعديل: نسبة من صافي إيراد خدمات مقدم الخدمة في فرعه، مضافا إليها مبلغ ثابت ومخصوما منها الخصومات. والمصروفات في الأسفل تدخل في قائمة أرباح الفروع.",
       [9,20,28,12,14,13,16,14,14,16,14,16])
-header_row(ws, 4, ["الكود","الفرع","مقدم الخدمة","النسبة٪","المبلغ الثابت","الخصومات",
-                   "صافي إيراد خدماته","مبلغ النسبة","المستحق قبل خصم الخصومات","الصافي المستحق","المدفوع فعليا","الرصيد المتبقي"])
+header_row(ws, 4, ["Code","Branch","Provider","Share %","Fixed amount","Deductions",
+                   "Net service revenue","Share amount","Owed before deductions","Net owed","Paid","Balance remaining"])
 PROVIDER_PAID = {"PR1":20000,"PR2":15000,"PR3":10000,"PR4":12000,"PR5":8000,"PR6":6000,
                  "PR7":9000,"PR8":7000,"PR9":5000,"PR10":8000,"PR11":7000,"PR12":6000}
 for i in range(20):
     r = 5 + i; vals = list(PROVIDERS[i]) if i < len(PROVIDERS) else [None]*6
     for col, v in enumerate(vals, 1):
         put(ws, r, col, v, "input", NUM if col == 4 else MONEY if col in (5,6) else None)
-    put(ws, r, 7, f'=IF($A{r}="","",SUMIFS(\'خدمات-إيرادات\'!$L$5:$L$38,\'خدمات-إيرادات\'!$E$5:$E$38,$C{r},\'خدمات-إيرادات\'!$B$5:$B$38,$B{r}))', "formula", MONEY)
+    put(ws, r, 7, f'=IF($A{r}="","",SUMIFS(\'Services\'!$L$5:$L$38,\'Services\'!$E$5:$E$38,$C{r},\'Services\'!$B$5:$B$38,$B{r}))', "formula", MONEY)
     put(ws, r, 8, f'=IF($A{r}="","",G{r}*D{r}/100)', "formula", MONEY)
     put(ws, r, 9, f'=IF($A{r}="","",H{r}+E{r})', "formula", MONEY)
     put(ws, r, 10, f'=IF($A{r}="","",I{r}-F{r})', "formula", MONEY)
     put(ws, r, 11, PROVIDER_PAID.get(vals[0]) if vals[0] else None, "input", MONEY)
     put(ws, r, 12, f'=IF($A{r}="","",J{r}-IF(K{r}="",0,K{r}))', "formula", MONEY)
-totals_row(ws, 25, "إجمالي مقدمي الخدمة", {6:"=SUM(F5:F24)",7:"=SUM(G5:G24)",9:"=SUM(I5:I24)",10:"=SUM(J5:J24)",11:"=SUM(K5:K24)",12:"=SUM(L5:L24)"})
+totals_row(ws, 25, "Providers total", {6:"=SUM(F5:F24)",7:"=SUM(G5:G24)",9:"=SUM(I5:I24)",10:"=SUM(J5:J24)",11:"=SUM(K5:K24)",12:"=SUM(L5:L24)"})
 ws.merge_cells("A27:D27")
-c = ws.cell(row=27, column=1, value="المصروفات التشغيلية لكل فرع — SAMPLE")
+c = ws.cell(row=27, column=1, value="Operating Expenses by Branch (SAMPLE)")
 c.font = TITLE_FONT; c.alignment = RIGHT
-header_row(ws, 28, ["الكود","الفرع","بند المصروف","المبلغ"])
+header_row(ws, 28, ["Code","Branch","Expense item","Amount"])
 for i in range(24):
     r = 29 + i; vals = list(EXPENSES[i]) if i < len(EXPENSES) else [None]*4
     for col, v in enumerate(vals, 1):
         put(ws, r, col, v, "input", MONEY if col == 4 else None)
-totals_row(ws, 53, "إجمالي المصروفات التشغيلية", {4:"=SUM(D29:D52)"})
+totals_row(ws, 53, "Operating expenses total", {4:"=SUM(D29:D52)"})
+
+
+# 6b) Supplier-Returns
+ws = wb.create_sheet("Supplier-Returns")
+setup(ws, "Supplier Returns - Near-Expiry Credit Tracking (SAMPLE)",
+      "Claimed value = qty x unit cost. A return is complete only when the credit note arrives: pending credit = expected - received. This sheet does not change stock quantities automatically.",
+      [12,20,22,24,15,13,13,10,12,14,15,15,15,18,16,13])
+header_row(ws, 4, ["Return no.","Branch","Supplier","Item","Batch","Expiry date","Return date","Qty",
+                   "Unit cost","Claimed value","Expected credit","Credit received","Pending credit","Status","Credit note ref","Follow-up date"])
+for i in range(20):
+    r = 5 + i
+    if i < len(SUPPLIER_RETURNS):
+        code, br, sup, item, batch, exp, rd, qty, cost, expected, received, status, cnref, fu = SUPPLIER_RETURNS[i]
+        vals = [code, br, sup, item, batch, d(exp), d(rd), qty, cost]
+    else:
+        vals = [None]*9; expected = received = status = cnref = fu = None
+    for col, v in enumerate(vals, 1):
+        put(ws, r, col, v, "input", DATEF if col in (6,7) else MONEY if col == 9 else NUM if col == 8 else None)
+    put(ws, r, 10, f'=IF($A{r}="","",H{r}*I{r})', "formula", MONEY)
+    put(ws, r, 11, expected, "input", MONEY)
+    put(ws, r, 12, received, "input", MONEY)
+    put(ws, r, 13, f'=IF($A{r}="","",K{r}-L{r})', "formula", MONEY)
+    put(ws, r, 14, status, "input")
+    put(ws, r, 15, cnref, "input")
+    put(ws, r, 16, d(fu) if fu is not None else None, "input", DATEF)
+totals_row(ws, 25, "Total", {c: f"=SUM({get_column_letter(c)}5:{get_column_letter(c)}24)"
+                             for c in (8,10,11,12,13)})
+dv = DataValidation(type="list", formula1='"بانتظار قبول المورد,قيد الإرسال,قبول جزئي,رفض المورد,إشعار دائن مستلم"', allow_blank=True)
+ws.add_data_validation(dv); dv.add("N5:N24")
 
 # 7) أرباح وفحوصات
-ws = wb.create_sheet("أرباح-فروع-فحوصات")
-setup(ws, "أرباح الفروع وفحوصات المطابقة — SAMPLE",
+ws = wb.create_sheet("Branch-PnL-Checks")
+setup(ws, "Branch Profit and Zero Checks (SAMPLE)",
       "مبيعات الصيدلية ونسبة تكلفتها رقمان في الخلايا الصفراء لكل فرع. وكل فحص مطابقة في الأسفل يجب أن يكون فرقه 0.00.",
       [22,15,15,16,12,15,16,15,15,16,16,11])
-header_row(ws, 4, ["الفرع","صافي إيراد الخدمات","التكلفة المباشرة للخدمات","مبيعات الصيدلية","نسبة تكلفة الصيدلية٪","تكلفة مبيعات الصيدلية",
-                   "مجمل ربح الصيدلية","مستحقات مقدمي الخدمة","المصروفات التشغيلية","الإيراد","ربح التشغيل","الهامش٪"])
+header_row(ws, 4, ["Branch","Net service revenue","Direct service cost","Pharmacy sales","Pharmacy cost %","Pharmacy cost",
+                   "Pharmacy gross profit","Provider payouts","Operating expenses","Revenue","Operating profit","Margin %"])
 for i, (name, sales, cogs) in enumerate(BRANCHES):
     r = 5 + i
     put(ws, r, 1, name, "input")
-    put(ws, r, 2, f'=SUMIFS(\'خدمات-إيرادات\'!$L$5:$L$38,\'خدمات-إيرادات\'!$B$5:$B$38,$A{r})', "formula", MONEY)
-    put(ws, r, 3, f'=SUMIFS(\'خدمات-إيرادات\'!$M$5:$M$38,\'خدمات-إيرادات\'!$B$5:$B$38,$A{r})', "formula", MONEY)
+    put(ws, r, 2, f'=SUMIFS(\'Services\'!$L$5:$L$38,\'Services\'!$B$5:$B$38,$A{r})', "formula", MONEY)
+    put(ws, r, 3, f'=SUMIFS(\'Services\'!$M$5:$M$38,\'Services\'!$B$5:$B$38,$A{r})', "formula", MONEY)
     put(ws, r, 4, sales, "input", MONEY)
     put(ws, r, 5, cogs, "input", NUM)
     put(ws, r, 6, f'=D{r}*E{r}/100', "formula", MONEY)
     put(ws, r, 7, f'=D{r}-F{r}', "formula", MONEY)
-    put(ws, r, 8, f'=SUMIFS(\'مستحقات-ومصروفات\'!$J$5:$J$24,\'مستحقات-ومصروفات\'!$B$5:$B$24,$A{r})', "formula", MONEY)
-    put(ws, r, 9, f'=SUMIFS(\'مستحقات-ومصروفات\'!$D$29:$D$52,\'مستحقات-ومصروفات\'!$B$29:$B$52,$A{r})', "formula", MONEY)
+    put(ws, r, 8, f'=SUMIFS(\'Providers-Expenses\'!$J$5:$J$24,\'Providers-Expenses\'!$B$5:$B$24,$A{r})', "formula", MONEY)
+    put(ws, r, 9, f'=SUMIFS(\'Providers-Expenses\'!$D$29:$D$52,\'Providers-Expenses\'!$B$29:$B$52,$A{r})', "formula", MONEY)
     put(ws, r, 10, f'=B{r}+D{r}', "formula", MONEY)
     put(ws, r, 11, f'=B{r}-C{r}+G{r}-H{r}-I{r}', "formula", MONEY)
     put(ws, r, 12, f'=IF(J{r}=0,"",K{r}/J{r}*100)', "formula", PCT)
-totals_row(ws, 8, "المجمع", {c: f"=SUM({get_column_letter(c)}5:{get_column_letter(c)}7)"
+totals_row(ws, 8, "Combined", {c: f"=SUM({get_column_letter(c)}5:{get_column_letter(c)}7)"
                              for c in (2,3,4,6,7,8,9,10,11)})
 ws.merge_cells("A10:C10")
-c = ws.cell(row=10, column=1, value="فحوصات المطابقة (الفرق يجب أن يكون صفرًا) — يجب أن تكون كلها 0.00")
+c = ws.cell(row=10, column=1, value="Zero Checks - every difference must be 0.00")
 c.font = TITLE_FONT; c.alignment = RIGHT
-header_row(ws, 11, ["الفحص", "الفرق", "الحالة"])
+header_row(ws, 11, ["Check", "Difference", "Status"])
 CHECKS = [
- ("إجمالي الخدمات − الخصم − الصافي", "='خدمات-إيرادات'!J39-'خدمات-إيرادات'!K39-'خدمات-إيرادات'!L39"),
+ ("إجمالي الخدمات − الخصم − الصافي", "='Services'!J39-'Services'!K39-'Services'!L39"),
  ("مجموع فئات الأعمار − مستحقات التأمين",
-  '=SUMIFS(\'مطالبات-تأمين\'!J5:J34,\'مطالبات-تأمين\'!M5:M34,"غير مستحق")'
-  '+SUMIFS(\'مطالبات-تأمين\'!J5:J34,\'مطالبات-تأمين\'!M5:M34,"1–30")'
-  '+SUMIFS(\'مطالبات-تأمين\'!J5:J34,\'مطالبات-تأمين\'!M5:M34,"31–60")'
-  '+SUMIFS(\'مطالبات-تأمين\'!J5:J34,\'مطالبات-تأمين\'!M5:M34,"61–90")'
-  '+SUMIFS(\'مطالبات-تأمين\'!J5:J34,\'مطالبات-تأمين\'!M5:M34,"أكثر من 90")-\'مطالبات-تأمين\'!J35'),
- ("تحصيل التأمين اليومي − المحصل في المطالبات", "='تحصيلات-يومية'!F35-'مطالبات-تأمين'!H35"),
- ("النقدي + البطاقة + التأمين − إجمالي التحصيل", "='تحصيلات-يومية'!D35+'تحصيلات-يومية'!E35+'تحصيلات-يومية'!F35-'تحصيلات-يومية'!G35"),
+  '=SUMIFS(\'Claims\'!J5:J34,\'Claims\'!M5:M34,"غير مستحق")'
+  '+SUMIFS(\'Claims\'!J5:J34,\'Claims\'!M5:M34,"1–30")'
+  '+SUMIFS(\'Claims\'!J5:J34,\'Claims\'!M5:M34,"31–60")'
+  '+SUMIFS(\'Claims\'!J5:J34,\'Claims\'!M5:M34,"61–90")'
+  '+SUMIFS(\'Claims\'!J5:J34,\'Claims\'!M5:M34,"أكثر من 90")-\'Claims\'!J35'),
+ ("تحصيل التأمين اليومي − المحصل في المطالبات", "='Collections'!F35-'Claims'!H35"),
+ ("النقدي + البطاقة + التأمين − إجمالي التحصيل", "='Collections'!D35+'Collections'!E35+'Collections'!F35-'Collections'!G35"),
  ("قيمة مخزون الفروع − إجمالي المخزون",
-  "=SUMIFS('مخزون-صيدلية'!K5:K34,'مخزون-صيدلية'!B5:B34,A5)"
-  "+SUMIFS('مخزون-صيدلية'!K5:K34,'مخزون-صيدلية'!B5:B34,A6)"
-  "+SUMIFS('مخزون-صيدلية'!K5:K34,'مخزون-صيدلية'!B5:B34,A7)-'مخزون-صيدلية'!K35"),
+  "=SUMIFS('Inventory'!K5:K34,'Inventory'!B5:B34,A5)"
+  "+SUMIFS('Inventory'!K5:K34,'Inventory'!B5:B34,A6)"
+  "+SUMIFS('Inventory'!K5:K34,'Inventory'!B5:B34,A7)-'Inventory'!K35"),
  ("مستحقات مقدمي الخدمة قبل الخصم − الخصومات − الصافي",
-  "='مستحقات-ومصروفات'!I25-'مستحقات-ومصروفات'!F25-'مستحقات-ومصروفات'!J25"),
+  "='Providers-Expenses'!I25-'Providers-Expenses'!F25-'Providers-Expenses'!J25"),
  ("معادلة أرباح الفروع: صافي الخدمات − تكلفتها + مجمل ربح الصيدلية − مستحقات مقدمي الخدمة − المصروفات − ربح التشغيل",
   "=B8-C8+G8-H8-I8-K8"),
  ("مجموع أرباح الفروع − الربح المجمع", "=SUM(K5:K7)-K8"),
  ("المدفوع لمقدمي الخدمة + رصيدهم المتبقي − الصافي المستحق",
-  "='مستحقات-ومصروفات'!K25+'مستحقات-ومصروفات'!L25-'مستحقات-ومصروفات'!J25"),
- ("خطة الصرف بالأقرب انتهاء: قيمة الكمية التي قد تنتهي + قيمة المتوقع بيعه − قيمة المخزون", "=SUMPRODUCT('مخزون-صيدلية'!Z5:Z34,'مخزون-صيدلية'!F5:F34)+SUMPRODUCT('مخزون-صيدلية'!Y5:Y34,'مخزون-صيدلية'!F5:F34)-'مخزون-صيدلية'!K35"),
+  "='Providers-Expenses'!K25+'Providers-Expenses'!L25-'Providers-Expenses'!J25"),
+ ("خطة الصرف بالأقرب انتهاء: قيمة الكمية التي قد تنتهي + قيمة المتوقع بيعه − قيمة المخزون", "=SUMPRODUCT('Inventory'!Z5:Z34,'Inventory'!F5:F34)+SUMPRODUCT('Inventory'!Y5:Y34,'Inventory'!F5:F34)-'Inventory'!K35"),
  ("فروق طرق التحصيل − مجموع فروق المطابقة",
-  "=SUMPRODUCT(('تحصيلات-يومية'!I5:I34<>\"\")*(N('تحصيلات-يومية'!D5:D34)-N('تحصيلات-يومية'!I5:I34)))"
-  "+SUMPRODUCT(('تحصيلات-يومية'!J5:J34<>\"\")*(N('تحصيلات-يومية'!E5:E34)-N('تحصيلات-يومية'!J5:J34)))"
-  "+SUMPRODUCT(('تحصيلات-يومية'!K5:K34<>\"\")*(N('تحصيلات-يومية'!F5:F34)-N('تحصيلات-يومية'!K5:K34)))"
-  "-'تحصيلات-يومية'!L35"),
+  "=SUMPRODUCT(('Collections'!I5:I34<>\"\")*(N('Collections'!D5:D34)-N('Collections'!I5:I34)))"
+  "+SUMPRODUCT(('Collections'!J5:J34<>\"\")*(N('Collections'!E5:E34)-N('Collections'!J5:J34)))"
+  "+SUMPRODUCT(('Collections'!K5:K34<>\"\")*(N('Collections'!F5:F34)-N('Collections'!K5:K34)))"
+  "-'Collections'!L35"),
+ ("Remittances: billed - contractual - paid - patient share - denied - pending - unallocated",
+  "=Remittances!F25-Remittances!H25-Remittances!I25-Remittances!J25-Remittances!K25-Remittances!L25-Remittances!M25"),
+ ("Remittances: allowed - paid - patient share - denied - pending - unallocated",
+  "=Remittances!G25-Remittances!I25-Remittances!J25-Remittances!K25-Remittances!L25-Remittances!M25"),
+ ("Payer aging total - insurance outstanding", "='Payer-Aging'!H15-Claims!J35"),
+ ("Supplier returns: credit received + pending credit - expected credit",
+  "='Supplier-Returns'!L25+'Supplier-Returns'!M25-'Supplier-Returns'!K25"),
 ]
 for i, (name, formula) in enumerate(CHECKS):
     r = 12 + i
@@ -384,10 +481,43 @@ for i, (name, formula) in enumerate(CHECKS):
     put(ws, r, 3, f'=IF(ABS(B{r})<0.005,"مطابق ✓","يوجد فرق، راجع الأرقام المدخلة")', "formula")
 ws.column_dimensions["A"].width = 52
 
+# 13) Guide (last sheet)
+ws = wb.create_sheet("Guide")
+setup(ws, "Guide - MedLedger v4 (SAMPLE)",
+      "أداة مالية تعليمية: إيرادات الخدمات، ومطالبات التأمين، ومخزون الصيدلية، والتحصيلات اليومية، ومستحقات مقدمي الخدمة، وأرباح الفروع.",
+      [34, 22, 90], freeze=None, landscape=False)
+rows = [
+ ("As-of date (set it on Home)", "See Home!B5", "تحسب حتى تاريخ Home أعمار المطالبات وأيام صلاحية المخزون في كل الأوراق. غيره في ورقة Home وستتغير الفئات."),
+ ("الغرض", "—", "متابعة مالية فقط لعيادات وصيدليات صغيرة متعددة الفروع: إيراد الخدمات، مستحقات شركات التأمين، قيمة المخزون وصلاحيته، التحصيل اليومي، مستحقات مقدمي الخدمة، وربح كل فرع."),
+ ("حدود الأداة", "—", "بيانات مالية فقط: لا سجلات طبية، ولا تشخيص، ولا بيانات مرضى. كل الأسماء والأرقام خيالية وموسومة SAMPLE وليست بيانات أي جهة حقيقية."),
+ ("الأصفر والأزرق", "—", "الأصفر للإدخال الذي تعدله بنفسك، والأزرق للمعادلات الحية. والصفوف الاحتياطية الفارغة معادلاتها جاهزة، فاكتب في الخلايا الصفراء فقط."),
+ ("حساب إيرادات الخدمات", "—", "الصافي = العدد × السعر × (1 − نسبة الخصم). والهامش = الصافي − العدد × تكلفة الوحدة المباشرة."),
+ ("حساب مطالبات التأمين", "—", "دورة المطالبة: مقدمة، ثم قيد المراجعة، ثم معتمدة، ثم محصلة جزئيا أو محصلة، أو مرفوضة مع سبب رفض مكتوب ثم مستأنفة عند الاعتراض. والمتبقي = المبلغ المعتمد − المبلغ المحصل، بحد أدنى صفر، والمبلغ المحصل لا يتجاوز المبلغ المعتمد. وفئة عمر المستحق تحسب من أيام التأخير عن تاريخ الاستحقاق: غير مستحق، ومن 1 إلى 30، ومن 31 إلى 60، ومن 61 إلى 90، وأكثر من 90 يوما."),
+ ("حساب المخزون وخطة الصرف بالأقرب انتهاء (FEFO)", "—", "تسجل كل تشغيلة على حدة بالمورد ومكان التخزين وتاريخ الاستلام وأيام إيقاف البيع قبل الانتهاء وآخر موعد للإرجاع إلى المورد. وخطة الصرف بالأقرب انتهاء في ورقتها ترتب تشغيلات الصنف نفسه بالأقرب انتهاء أولا، وتحسب المتوقع بيعه قبل الانتهاء والكمية التي قد تنتهي قبل بيعها والإجراء المقترح الذي يحتاج إلى اعتمادك."),
+ ("المسؤول عن المتابعة", "—", "كل مطالبة مرفوضة أو مستأنفة لها مسؤول متابعة مكتوب بالاسم، وتصنيف لسبب الرفض، وموعد نهائي للتصحيح أو الاستئناف، وخطوة تالية، وملخص المسؤولين عن متابعة الرفض في ورقة Rejection-Owners."),
+ ("حساب التحصيل اليومي", "—", "إجمالي اليوم = النقدي + البطاقة + مبلغ التأمين المسجل، والمبلغ المعدود فعليا اختياري ويظهر فرق المطابقة (المسجل ناقص المعدود) في قائمة فروق مطابقة التحصيل. ومبلغ التأمين المحصل يوميا يجب أن يساوي المبلغ المحصل في المطالبات. وفي تطبيق الويب يمكن قفل شهر التحصيلات بعد اعتماده."),
+ ("حساب مستحقات مقدمي الخدمة", "—", "الصافي المستحق = نسبة قابلة للتعديل من صافي إيراد خدمات مقدم الخدمة في فرعه + مبلغ ثابت − الخصومات، والرصيد المتبقي = الصافي المستحق − المدفوع فعليا، والمدفوع لا يتجاوز الصافي المستحق."),
+ ("حساب أرباح الفروع", "—", "ربح التشغيل = صافي إيراد الخدمات − تكلفتها المباشرة + مجمل ربح الصيدلية − مستحقات مقدمي الخدمة − المصروفات التشغيلية. ومبيعات الصيدلية ونسبة تكلفتها رقمان يمكنك تعديلهما لكل فرع."),
+ ("بداية فترة جديدة", "—", "انسخ الملف، وحدث تاريخ حساب الأعمار والصلاحية، وامسح الخلايا الصفراء فقط في صفوف البيانات، ثم أدخل بيانات الفترة الجديدة. ولا تمسح الخلايا الزرقاء لأن فيها المعادلات."),
+ ("فحوصات المطابقة", "—", "في ورقة Branch-PnL-Checks عدد 15 فحص مطابقة يجب أن يكون فرقها 0.00 دائما."),
+ ("تسويات شركات التأمين", "—", "كل سطر تسوية: المقدم ناقص المعترف به يساوي التسوية التعاقدية التي لا تحمل على المريض، والمعترف به يوزع على المدفوع وحصة المريض المالية والمرفوض والمعلق وغير الموزع. حصة المريض تسجل كمبلغ فقط دون أي بيانات شخصية."),
+ ("أعمار المستحقات حسب الشركة", "—", "ورقة Payer-Aging تجمع المتبقي لكل شركة تأمين في فئات العمر، ومجموعها يجب أن يساوي إجمالي مستحقات التأمين المتبقية."),
+ ("مرتجعات الموردين", "—", "قيمة المطالبة هي الكمية في تكلفة الوحدة، والائتمان المعلق هو المتوقع ناقص المستلم، والمرتجع لا يكتمل إلا بوصول الإشعار الدائن وتسجيل مرجعه. لا يغير هذا القسم كمية المخزون تلقائيا."),
+ ("الإصدار v4", "30/12/2026", "يبدأ تطبيق الويب فارغا لبياناتك الفعلية، والبيانات التجريبية (SAMPLE) اختيارية ومعلنة، مع استيراد Excel وCSV بمعاينة وأخطاء مرقمة برقم الصف، وتصدير Excel محلي، ونسخة احتياطية (JSON)، وقفل شهر التحصيلات. وهذا المصنف فيه بيانات تجريبية (SAMPLE) للتعلم والتجربة."),
+]
+header_row(ws, 4, ["Topic", "Value", "Explanation"])
+for i, (a, b, c) in enumerate(rows):
+    r = 5 + i
+    put(ws, r, 1, a, "plain"); ws.cell(row=r, column=1).alignment = RIGHT
+    put(ws, r, 2, b, "plain")
+    put(ws, r, 3, c, "plain"); ws.cell(row=r, column=3).alignment = RIGHT
+    ws.row_dimensions[r].height = 42
+
+
 for s in wb.worksheets:
     s.sheet_properties.tabColor = GOLD
 wb.properties.creator = "Ahmed Ezzat Ahmed"
-wb.properties.title = "MedLedger v3 SAMPLE — Clinic & Pharmacy Finance"
+wb.properties.title = "MedLedger v4 SAMPLE - Clinic & Pharmacy Finance"
 wb.properties.description = "SAMPLE fictional clinic and pharmacy finance workbook. Finance only; no medical records."
 out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).with_name("clinic-pharmacy-finance.xlsx")
 wb.save(out)
